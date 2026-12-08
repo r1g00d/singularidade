@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#04030c">
+<title>Singularidade</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="palco" role="img" aria-label="Mapa 3D das suas notas"></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+
+<div id="faixa" class="faixa" role="group" aria-labelledby="faixa-texto" hidden>
+  <p id="faixa-texto" class="faixa-texto"></p>
+  <div id="faixa-campos" class="faixa-campos"></div>
+  <button id="faixa-ok" type="button" class="botao">Confirmar</button>
+  <p id="faixa-erro" class="faixa-erro" role="alert"></p>
+</div>
+
+<header class="hud">
+  <h1 class="marca" data-texto="Singularidade">Singularidade</h1>
+  <p id="estado" class="estado" aria-live="polite">Aguardando a pasta de trabalho…</p>
+  <div class="busca">
+    <label for="busca" class="vis-oculto">Buscar nota</label>
+    <input id="busca" type="search" placeholder="Buscar nota…   /" autocomplete="off" spellcheck="false" disabled role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultados">
+    <span id="contagem" class="contagem" aria-live="polite"></span>
+    <ul id="resultados" class="resultados" role="listbox" aria-label="Notas parecidas" hidden></ul>
+  </div>
+  <div class="acoes">
+    <button id="adicionar" type="button" class="botao-sec" hidden>Adicionar pasta</button>
+    <button id="novo-cerebro" type="button" class="botao-sec" hidden>Novo cérebro</button>
+    <button id="nova-nota" type="button" class="botao-sec" hidden>Nova nota</button>
+    <button id="inserir-md" type="button" class="botao-sec" hidden>Inserir .md</button>
+    <button id="reler" type="button" class="botao-sec" hidden>Reler agora</button>
+    <button id="higiene" type="button" class="botao-sec" hidden>Higiene</button>
+    <button id="instrucoes" type="button" class="botao-sec" hidden>Como funciona</button>
+    <button id="pausar" type="button" class="botao-sec" aria-pressed="false">Pausar movimento</button>
+    <button id="leve" type="button" class="botao-sec">Modo leve</button>
+  </div>
+  <section id="notas-c" class="notas-c" aria-labelledby="notas-c-titulo" hidden>
+    <div class="notas-c-topo">
+      <h2 id="notas-c-titulo"></h2>
+      <button id="notas-c-ver-tudo" type="button" class="botao-sec">Ver tudo</button>
+    </div>
+    <ul id="notas-c-lista" class="notas-c-lista"></ul>
+  </section>
+</header>
+
+<ul id="legenda" class="legenda" aria-label="Legenda"></ul>
+<aside id="sistemas" class="sistemas" aria-labelledby="sis-titulo" hidden>
+  <h2 id="sis-titulo">Sistemas</h2>
+  <ul id="sis-lista" class="sis-lista"></ul>
+  <p id="sis-vazio" class="sis-vazio" hidden>Nenhuma pasta ainda.</p>
+  <button id="sis-add" type="button" class="sis-add">+ Adicionar pasta</button>
+  <p id="sis-aviso" class="sis-aviso" role="status"></p>
+</aside>
+<footer class="credito">Feito por Joao V. Rigo</footer>
+
+<aside id="painel" class="painel" aria-hidden="true" aria-labelledby="p-titulo">
+  <div class="painel-topo">
+    <div>
+      <p id="p-caminho" class="p-caminho"></p>
+      <h2 id="p-titulo"></h2>
+      <ul id="p-tags" class="p-tags"></ul>
+    </div>
+    <div class="p-botoes">
+      <button id="p-editar" type="button" class="botao-sec" hidden>Editar</button>
+      <button id="p-renomear" type="button" class="botao-sec" hidden>Renomear</button>
+      <button id="p-mover" type="button" class="botao-sec" hidden>Mover</button>
+      <button id="p-centro" type="button" class="botao-sec" hidden>Centro do projeto</button>
+      <button id="fechar" type="button" class="botao-sec">Fechar</button>
+    </div>
+  </div>
+  <div class="painel-corpo">
+    <p id="p-aviso" class="p-aviso" role="status"></p>
+    <article id="p-texto" class="p-texto"></article>
+    <section id="p-ligacoes" class="p-ligacoes">
+      <h3>Liga para</h3>
+      <ul id="p-saem"></ul>
+      <h3>Citada por</h3>
+      <ul id="p-entram"></ul>
+    </section>
+  </div>
+</aside>
+
+<dialog id="aviso" class="aviso" aria-labelledby="aviso-titulo">
+  <h2 id="aviso-titulo">Antes de adicionar</h2>
+  <p>A Singularidade vai copiar as notas dessa pasta para a pasta de trabalho. Quem receber a pasta de trabalho recebe as notas junto: para compartilhar, mande só o arquivo singularidade.html. Se a pasta tiver senhas ou dados sensíveis, não adicione.</p>
+  <div class="aviso-botoes">
+    <button id="aviso-cancelar" type="button" class="botao-sec">Cancelar</button>
+    <button id="aviso-ok" type="button" class="botao">Entendi, escolher pasta</button>
+  </div>
+</dialog>
+
+<dialog id="dlg" class="aviso dlg" aria-labelledby="dlg-titulo">
+  <form id="dlg-form" novalidate>
+    <h2 id="dlg-titulo"></h2>
+    <p id="dlg-texto" hidden></p>
+    <div id="dlg-campos" class="dlg-campos"></div>
+    <p id="dlg-erro" class="dlg-erro" role="alert"></p>
+    <div class="aviso-botoes">
+      <button id="dlg-cancelar" type="button" class="botao-sec">Cancelar</button>
+      <button id="dlg-ok" type="submit" class="botao">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="portao" class="portao">
+  <div class="portao-caixa">
+    <h2 id="portao-titulo">Pasta de trabalho</h2>
+    <p id="portao-texto">Escolha a pasta onde este arquivo (singularidade.html) está. A Singularidade grava nela as cópias das suas notas, e uma IA pode ler e criar notas lá. As pastas originais nunca são alteradas.</p>
+    <button id="escolher" type="button" class="botao">Escolher a pasta de trabalho</button>
+    <button id="liberar" type="button" class="botao" hidden>Liberar a pasta</button>
+    <label class="botao-sec alternativa">Abrir sem atualização automática<input id="alternativa" type="file" webkitdirectory multiple hidden></label>
+    <p id="portao-erro" class="portao-erro" role="alert"></p>
+  </div>
+</div>
+
+<script>/*JS*/</script>
+</body>
+</html>

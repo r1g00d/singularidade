@@ -1,0 +1,17 @@
+{
+  "name": "singularidade",
+  "version": "1.0.0",
+  "description": "Navegue pelas suas notas em Markdown num mapa 3D: projetos viram buracos negros e as pastas giram em volta.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "license": "MIT",
+  "author": "Joao V. Rigo",
+  "dependencies": {
+    "@fontsource/chakra-petch": "5.3.1",
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}
