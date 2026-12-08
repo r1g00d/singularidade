@@ -412,7 +412,7 @@ export async function renomearPastaNoDisco(trabalho, antigo, novoNome) {
 export async function renomearEstado(trabalho, de, para) {
   const estado = await lerEstado(trabalho);
   if (!(de in estado)) return;
-  estado[para] = estado[de];
+  if (para) estado[para] = estado[de];
   delete estado[de];
   const pasta = await trabalho.getDirectoryHandle('.cerebro', { create: true });
   const w = await (await pasta.getFileHandle('estado.json', { create: true })).createWritable();
@@ -468,4 +468,18 @@ export async function moverNota(trabalho, caminho, pasta) {
     throw erro;
   }
   return novo;
+}
+
+// Apagam só dentro da pasta de trabalho. Quem chama confirma antes.
+export async function apagarNota(trabalho, caminho) {
+  const segs = caminho.split('/');
+  if (!segs.every(segmentoOk)) throw new Error('caminho inválido');
+  let pai = trabalho;
+  for (const s of segs.slice(0, -1)) pai = await pai.getDirectoryHandle(s);
+  await pai.removeEntry(segs.at(-1));
+}
+
+export async function apagarPasta(trabalho, nome) {
+  if (!segmentoOk(nome) || RESERVADOS.includes(nome.toLowerCase())) throw new Error('pasta inválida');
+  await trabalho.removeEntry(nome, { recursive: true });
 }

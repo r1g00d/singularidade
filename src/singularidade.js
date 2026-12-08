@@ -7,23 +7,31 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // Maior que um cérebro (o disco inteiro tem ~340 de diâmetro): o buraco negro domina a cena sem tomar a tela.
 export const HORIZONTE = 40;
 const K = HORIZONTE / 9; // as constantes de movimento foram calibradas com horizonte 9
-const DISCO_DENTRO = HORIZONTE * 1.45;
+const RS = HORIZONTE / 2.598; // raio de Schwarzschild: a sombra (parâmetro crítico) tem 2,6 rs e fica do tamanho do HORIZONTE
+const DISCO_DENTRO = HORIZONTE * 1.15; // última órbita estável: 3 rs
 export const DISCO_FORA = HORIZONTE * 4.2;
 const QUEDA = 450; // partículas caindo no disco, por buraco negro
 const FIO = 140; // partículas do fio que o buraco negro puxa de cada cérebro dele
 const FIO_MAX = 420; // teto por buraco negro (com mais de 3 cérebros, eles dividem)
 
+// Disco de acreção visto por traçado de raios na métrica de Schwarzschild (rs = 1): cada pixel segue um raio de luz
+// curvado pelo buraco negro e vê o disco onde ele cruza o plano. Daí saem o arco do lado de trás do disco passando por
+// cima do horizonte, o arco de baixo e o anel fino de fótons, como nas visualizações da NASA.
 const DISCO_VERTICE = /* glsl */ `
+  uniform float uS;
   varying vec2 vP;
   void main() {
     vP = position.xy;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    // Quadro sempre de frente para a câmera, centrado no buraco negro.
+    vec4 centro = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    gl_Position = projectionMatrix * (centro + vec4(position.xy * uS, 0.0, 0.0));
   }
 `;
 
 const DISCO_FRAGMENTO = /* glsl */ `
-  uniform float uTempo, uDentro, uFora;
-  uniform vec3 uCamLocal;
+  uniform float uTempo, uS, uRs, uDentro, uFora, uH, uBrilho;
+  uniform int uPassos;
+  uniform vec3 uD, uR, uU; // câmera (de dentro do buraco), direita e cima da tela, no plano do disco (disco = plano XZ)
   varying vec2 vP;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float ruido(vec2 p) {
@@ -31,31 +39,76 @@ const DISCO_FRAGMENTO = /* glsl */ `
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
-  void main() {
-    float r = length(vP);
-    float t = clamp((r - uDentro) / (uFora - uDentro), 0.0, 1.0);
-    // Rotação diferencial: o lado de dentro gira mais rápido (Kepler).
-    float giro = atan(vP.y, vP.x) + uTempo * (0.9 / pow(0.25 + t, 1.5));
+  float acel(float u) { return -u + 1.5 * u * u; }
+
+  // Cor do disco no ponto de raio rd (em rs) e ângulo psi; p = direção do ponto, tr = direção do raio traçado.
+  vec4 disco(float rd, vec3 p, vec3 tr) {
+    float t = clamp((rd - uDentro) / (uFora - uDentro), 0.0, 1.0);
+    float psi = atan(p.z, p.x);
+    // Rotação diferencial: por dentro gira mais rápido.
+    float giro = psi - uTempo * (0.5 / pow(0.2 + t, 1.5));
     vec2 c = vec2(cos(giro), sin(giro));
-    float faixas = ruido(c * 3.0 + vec2(t * 9.0, 0.0)) * 0.6 + ruido(c * 9.0 + vec2(t * 26.0, 3.0)) * 0.4;
-    vec3 quente = vec3(2.8, 2.2, 1.6);
-    vec3 meio = vec3(2.3, 0.95, 0.25);
-    vec3 frio = vec3(1.1, 0.12, 0.85);
-    vec3 cor = t < 0.35 ? mix(quente, meio, t / 0.35) : mix(meio, frio, (t - 0.35) / 0.65);
-    float borda = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.65, 1.0, t));
-    float a = borda * (0.3 + 0.8 * faixas);
-    // Doppler: o lado que vem na direção da câmera fica mais claro e azulado; o que se afasta, mais escuro e avermelhado.
-    // O padrão do disco anda no sentido horário (o ângulo de um traço fixo cai com o tempo).
-    vec3 vel = normalize(vec3(vP.y, -vP.x, 0.0));
-    float beta = 0.45 * sqrt(uDentro / max(r, 0.001));
-    float cosT = dot(vel, normalize(uCamLocal - vec3(vP, 0.0)));
-    float gama = 1.0 / sqrt(1.0 - beta * beta);
-    float D = 1.0 / (gama * (1.0 - beta * cosT));
-    a *= clamp(pow(D, 3.0), 0.2, 2.0);
-    cor = mix(cor, cor * vec3(0.8, 0.9, 1.25), clamp(D - 1.0, 0.0, 1.0) * 0.5);
-    cor = mix(cor, cor * vec3(1.2, 0.75, 0.6), clamp(1.0 - D, 0.0, 1.0) * 0.6);
-    // Disco grande cobre muitos pixels: emissão menor para o bloom não estourar tudo em branco.
-    gl_FragColor = vec4(cor * a * 0.42, a);
+    // Fios finos no sentido do raio e suaves no do ângulo (como as faixas da imagem da NASA).
+    float fios = ruido(c * 1.6 + vec2(rd * 17.0, 0.0)) * 0.55 + ruido(c * 2.6 + vec2(rd * 61.0, 4.0)) * 0.45;
+    float mancha = ruido(c * 3.0 + vec2(rd * 2.0, 9.0));
+    // Doppler e desvio para o vermelho: o lado que vem na direção da câmera brilha mais.
+    vec3 vd = normalize(vec3(-p.z, 0.0, p.x));
+    float beta = sqrt(1.0 / (2.0 * max(rd - 1.0, 0.3)));
+    float D = 1.0 / (1.0 / sqrt(1.0 - beta * beta) * (1.0 - beta * dot(vd, -tr))) * sqrt(max(1.0 - 1.0 / rd, 0.02));
+    vec3 quente = vec3(2.6, 1.9, 1.15);
+    vec3 meio = vec3(2.2, 0.85, 0.2);
+    vec3 frio = vec3(0.95, 0.2, 0.04);
+    vec3 cor = t < 0.3 ? mix(quente, meio, t / 0.3) : mix(meio, frio, (t - 0.3) / 0.7);
+    cor = mix(cor, cor * vec3(1.15, 1.0, 0.9), clamp(D - 1.0, 0.0, 1.0) * 0.5);
+    float borda = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.7, 1.0, t));
+    float a = borda * (0.28 + 0.9 * fios) * (0.75 + 0.5 * mancha);
+    float gan = clamp(pow(D, 2.2), 0.25, 1.7);
+    return vec4(cor * a * gan * uBrilho, clamp(a * 1.25, 0.0, 0.93));
+  }
+
+  void main() {
+    vec2 s = vP * uS / uRs;
+    float bb = length(s);
+    if (bb < 0.0001) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    vec3 e = normalize(uR * s.x + uU * s.y);
+    vec3 col = vec3(0.0);
+    float T = 1.0;
+    bool fim = false;
+    float u = 0.0, du = 1.0 / bb, phi = 0.0;
+    float hAnt = uD.y;
+    for (int i = 0; i < 200; i++) {
+      if (i >= uPassos) break;
+      float uAnt = u, phiAnt = phi;
+      float km = acel(u);
+      float um = u + 0.5 * uH * du;
+      float dm = du + 0.5 * uH * km;
+      u += uH * dm;
+      du += uH * acel(um);
+      phi += uH;
+      if (u >= 1.0) { T = 0.0; fim = true; break; } // dentro do horizonte
+      if (u < 0.0) { fim = true; break; } // escapou
+      float hn = cos(phi) * uD.y + sin(phi) * e.y;
+      if (hn * hAnt < 0.0) {
+        float f = hAnt / (hAnt - hn);
+        float uc = max(mix(uAnt, u, f), 0.0001);
+        float rd = 1.0 / uc;
+        if (rd > uDentro && rd < uFora) {
+          float pc = mix(phiAnt, phi, f);
+          vec3 p = cos(pc) * uD + sin(pc) * e;
+          vec3 dp = (-sin(pc) * uD + cos(pc) * e) / uc - p * (du / (uc * uc));
+          vec4 d = disco(rd, p, normalize(dp));
+          col += T * d.rgb;
+          T *= 1.0 - d.a;
+          if (T < 0.02) { fim = true; break; }
+        }
+      }
+      hAnt = hn;
+    }
+    // Anel de fótons: o que ainda daria voltas além do que o laço seguiu, fino e claro.
+    float anel = exp(-pow((bb - 2.6) / 0.04, 2.0));
+    col += vec3(1.7, 1.2, 0.75) * anel * 0.5 * T * uBrilho;
+    float alfa = 1.0 - T + anel * 0.5 * T;
+    gl_FragColor = vec4(col, clamp(alfa, 0.0, 1.0));
   }
 `;
 
@@ -87,9 +140,10 @@ const LENTE = {
       d.x *= uAspecto;
       float r = length(d);
       vec2 uv = vUv;
+      // A curvatura da luz agora é calculada no próprio disco (traçado de raios); aqui só uma lente leve no fundo.
       if (uRaio > 0.0 && r > uRaio * 1.02) {
         // Lente fina: a luz de trás aparece deslocada para fora (anel de Einstein em r = uRaio).
-        float desvio = uRaio * uRaio / r * (1.0 - smoothstep(uRaio * 4.0, uRaio * 9.0, r));
+        float desvio = 0.0 * uRaio * uRaio / r * (1.0 - smoothstep(uRaio * 4.0, uRaio * 9.0, r));
         vec2 o = normalize(d) * desvio;
         o.x /= uAspecto;
         uv = vUv - o;
@@ -125,33 +179,6 @@ const LENTE = {
   `,
 };
 
-function texturaAnel() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const g = c.getContext('2d');
-  g.scale(2, 2);
-  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gr.addColorStop(0, 'rgba(255,255,255,0)');
-  gr.addColorStop(0.36, 'rgba(255,255,255,0)');
-  gr.addColorStop(0.4, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.46, 'rgba(255,255,255,0.35)');
-  gr.addColorStop(0.7, 'rgba(255,255,255,0.06)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 256, 256);
-  // Anéis de fótons secundários: luz que deu 2, 3, 4 voltas; cada um mais fino e mais fraco,
-  // apertados logo depois do anel principal (como na visualização da NASA Goddard).
-  for (const [raio, largura, alfa] of [[0.418, 1.4, 0.55], [0.428, 0.9, 0.3], [0.434, 0.55, 0.15]]) {
-    g.beginPath();
-    g.arc(128, 128, raio * 128, 0, Math.PI * 2);
-    g.lineWidth = largura;
-    g.strokeStyle = `rgba(255,255,255,${alfa})`;
-    g.stroke();
-  }
-  return new THREE.CanvasTexture(c);
-}
-
-
 const suave = (a, b, x) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
@@ -162,14 +189,10 @@ const suave = (a, b, x) => {
 export function criarSingularidades(cena, brilho, calmo) {
   const geoHorizonte = new THREE.SphereGeometry(HORIZONTE, 48, 32);
   const matHorizonte = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
-  const matAnel = new THREE.SpriteMaterial({
-    map: texturaAnel(),
-    color: new THREE.Color(1.5, 1.1, 0.7),
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const geoDisco = new THREE.RingGeometry(DISCO_DENTRO, DISCO_FORA, 192, 8);
+  const geoQuadro = new THREE.PlaneGeometry(2, 2);
+  const QUADRO = DISCO_FORA * 1.15; // meio lado do quadro de traçado de raios
+  const qMundo = new THREE.Quaternion();
+  const eixo = new THREE.Vector3();
 
   const lente = new ShaderPass(LENTE);
   lente.setSize = (_, altura) => (lente.uniforms.uAltura.value = altura);
@@ -189,32 +212,46 @@ export function criarSingularidades(cena, brilho, calmo) {
     const raiz = new THREE.Group();
     raiz.visible = false;
     cena.add(raiz);
-    raiz.add(new THREE.Mesh(geoHorizonte, matHorizonte));
-    const anel = new THREE.Sprite(matAnel);
-    anel.scale.setScalar(HORIZONTE * 3.2);
-    raiz.add(anel);
+    const horizonte = new THREE.Mesh(geoHorizonte, matHorizonte);
+    horizonte.scale.setScalar(0.97); // fica por dentro da sombra: só oculta a matéria que passa por trás
+    raiz.add(horizonte);
 
     // Plano do disco, inclinado; disco e matéria em queda giram nele.
     const plano = new THREE.Group();
     raiz.add(plano);
     const uniformesDisco = {
       uTempo: { value: 0 },
-      uDentro: { value: DISCO_DENTRO },
-      uFora: { value: DISCO_FORA },
-      uCamLocal: { value: new THREE.Vector3(0, 0, 1000) },
+      uS: { value: QUADRO },
+      uRs: { value: RS },
+      uDentro: { value: DISCO_DENTRO / RS },
+      uFora: { value: DISCO_FORA / RS },
+      uH: { value: 0.045 },
+      uPassos: { value: 140 },
+      uBrilho: { value: 0.5 },
+      uD: { value: new THREE.Vector3(0, 0, 1) },
+      uR: { value: new THREE.Vector3(1, 0, 0) },
+      uU: { value: new THREE.Vector3(0, 1, 0) },
     };
-    const disco = new THREE.Mesh(
-      geoDisco,
+    const quadro = new THREE.Mesh(
+      geoQuadro,
       new THREE.ShaderMaterial({
         uniforms: uniformesDisco,
         vertexShader: DISCO_VERTICE,
         fragmentShader: DISCO_FRAGMENTO,
         transparent: true,
+        depthTest: false,
         depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.CustomBlending, // cor já multiplicada pelo alfa: a sombra cobre o que está atrás, o disco soma luz
+        blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
       }),
     );
+    quadro.frustumCulled = false;
+    quadro.renderOrder = 1;
+    plano.add(quadro);
+    // Só dá a orientação do disco (plano XZ do buraco negro) para o contorno usado pelo desfoque.
+    const disco = new THREE.Object3D();
     disco.rotation.x = -Math.PI / 2;
     plano.add(disco);
 
@@ -223,7 +260,7 @@ export function criarSingularidades(cena, brilho, calmo) {
     const angulos = new Float32Array(QUEDA);
     const alturas = new Float32Array(QUEDA);
     const renascer = (i, longe) => {
-      raios[i] = longe ? DISCO_FORA * (1.1 + Math.random() * 1.6) : HORIZONTE + Math.random() * DISCO_FORA * 2.5;
+      raios[i] = longe ? DISCO_FORA * (1.1 + Math.random() * 1.6) : HORIZONTE + Math.random() * DISCO_FORA * 1.6;
       angulos[i] = Math.random() * Math.PI * 2;
       alturas[i] = (Math.random() - 0.5) * 2;
     };
@@ -235,7 +272,7 @@ export function criarSingularidades(cena, brilho, calmo) {
       geoQueda,
       new THREE.PointsMaterial({
         map: brilho,
-        size: 1.6 * K,
+        size: 1.1 * K,
         vertexColors: true,
         transparent: true,
         depthWrite: false,
@@ -243,6 +280,7 @@ export function criarSingularidades(cena, brilho, calmo) {
       }),
     );
     queda.frustumCulled = false;
+    queda.renderOrder = 2;
     plano.add(queda);
 
     // Fio puxado do cérebro: braço em espiral do cérebro até o buraco negro, preso ao cérebro enquanto ele anda.
@@ -264,6 +302,7 @@ export function criarSingularidades(cena, brilho, calmo) {
       }),
     );
     fio.frustumCulled = false;
+    fio.renderOrder = 2;
     fio.visible = false;
     raiz.add(fio);
 
@@ -300,8 +339,13 @@ export function criarSingularidades(cena, brilho, calmo) {
       },
       atualizar(t, dt, camera) {
         // Doppler não é movimento: segue ativo no modo calmo. Posição real (não unitária), pois o shader subtrai o ponto do disco.
-        uniformesDisco.uCamLocal.value.copy(camera.position);
-        disco.worldToLocal(uniformesDisco.uCamLocal.value);
+        // Câmera e eixos da tela no sistema do disco (o plano do disco é o plano XZ).
+        plano.getWorldQuaternion(qMundo).invert();
+        uniformesDisco.uD.value.copy(camera.position).sub(raiz.position).normalize().applyQuaternion(qMundo);
+        uniformesDisco.uR.value.set(1, 0, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
+        uniformesDisco.uU.value.set(0, 1, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
+        uniformesDisco.uPassos.value = leve ? 70 : 140;
+        uniformesDisco.uH.value = leve ? 0.09 : 0.045;
         if (calmo) return;
         uniformesDisco.uTempo.value = t + this.fase;
         const pos = geoQueda.attributes.position.array;

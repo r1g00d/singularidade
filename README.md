@@ -11,7 +11,7 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 - Ler suas notas, seguir os links e achar qualquer uma pela busca (a tecla `/` abre o campo).
 - Organizar em **projetos**: arraste uma pasta de um projeto para outro, ou use o botão Mover.
 - **Escrever notas**, inserir arquivos `.md`, criar pastas novas, **renomear** projeto, pasta e nota (os links são ajustados) e **editar** o texto sem sair do mapa.
-- Escolher qual nota é o **centro** de cada projeto.
+- Escolher qual nota é o **centro** de cada projeto e **excluir** nota, pasta ou projeto (sempre com confirmação; excluir projeto não apaga as pastas).
 - Adicionar pastas de qualquer lugar do computador: elas são **copiadas** para a sua pasta de trabalho e o original nunca é alterado.
 - Deixar uma IA criar notas na pasta de trabalho: em até 10 segundos elas aparecem no mapa.
 - Um botão de higiene que aponta notas vazias, links quebrados e notas soltas.

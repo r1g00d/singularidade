@@ -21,6 +21,8 @@ import {
   salvarNota,
   renomearNota,
   moverNota,
+  apagarNota,
+  apagarPasta,
   renomearPastaNoDisco,
   renomearEstado,
   reescreverLinks,
@@ -96,6 +98,7 @@ const el = {
   renomear: $('#p-renomear'),
   pAviso: $('#p-aviso'),
   centro: $('#p-centro'),
+  excluir: $('#p-excluir'),
   mover: $('#p-mover'),
 };
 
@@ -449,6 +452,9 @@ function linhaPasta(it) {
   n.className = 'sis-n';
   n.textContent = plural(it.notas, 'nota', 'notas');
   li.append(ponto, nome, n);
+  const acoes = document.createElement('div');
+  acoes.className = 'sis-acoes';
+  li.append(acoes);
 
   if (it.notas > 0) {
     const aqui = cerebroAtual === it.nome;
@@ -458,15 +464,18 @@ function linhaPasta(it) {
       cena.irPara(it.nome);
     });
     ir.setAttribute('aria-label', aqui ? `Você está em ${it.nome}` : `Ir para ${it.nome}`);
-    li.append(ir);
+    acoes.append(ir);
   }
   if (!semApi && it.nome !== SOLTAS) {
     const mover = botaoSis('Mover', 'sis-ir', `mv:${it.nome}`, () => moverPasta(it.nome));
     mover.setAttribute('aria-label', `Mover ${it.nome} para outro projeto`);
-    li.append(mover);
+    acoes.append(mover);
     const renomear = botaoSis('Renomear', 'sis-ir', `rn:${it.nome}`, () => renomearPastaDe(it.nome));
     renomear.setAttribute('aria-label', `Renomear a pasta ${it.nome}`);
-    li.append(renomear);
+    acoes.append(renomear);
+    const excluir = botaoSis('Excluir', 'sis-x', `ex:${it.nome}`, () => excluirPastaDe(it.nome));
+    excluir.setAttribute('aria-label', `Excluir a pasta ${it.nome}`);
+    acoes.append(excluir);
     li.draggable = true;
     li.addEventListener('dragstart', (e) => {
       arrastando = it.nome;
@@ -486,7 +495,7 @@ function linhaPasta(it) {
     const rotulo = parar ? `Confirmar: parar de copiar ${it.nome}` : `Parar de copiar ${it.nome}`;
     x.setAttribute('aria-label', rotulo);
     x.title = rotulo;
-    li.append(x);
+    acoes.append(x);
 
     const div = divergentes[it.nome] ?? 0;
     const extras = [];
@@ -537,6 +546,9 @@ function blocoProjeto(g) {
     const rn = botaoSis('Renomear', 'sis-ir', `rnp:${g.id}`, () => renomearProjeto(g));
     rn.setAttribute('aria-label', `Renomear o projeto ${g.nome}`);
     topo.append(rn);
+    const ex = botaoSis('Excluir', 'sis-x', `exp:${g.id}`, () => excluirProjeto(g));
+    ex.setAttribute('aria-label', `Excluir o projeto ${g.nome}`);
+    topo.append(ex);
   }
   const ul = document.createElement('ul');
   ul.className = 'sis-pastas';
@@ -788,13 +800,14 @@ el.dlgForm.addEventListener('submit', (e) => {
 el.dlgCancelar.addEventListener('click', () => el.dlg.close('cancelar'));
 
 // montar(corpo) põe os campos no diálogo e devolve a função que lê tudo. Devolve o valor, ou null se cancelou.
-function perguntar({ titulo, texto = '', ok = 'Confirmar', montar }) {
+function perguntar({ titulo, texto = '', ok = 'Confirmar', perigo = false, montar }) {
   return new Promise((fim) => {
     el.dlgTitulo.textContent = titulo;
     el.dlgTexto.textContent = texto;
     el.dlgTexto.hidden = !texto;
     el.dlgErro.textContent = '';
     el.dlgOk.textContent = ok;
+    el.dlgOk.classList.toggle('perigo', perigo);
     el.dlgCampos.replaceChildren();
     const ler = montar(el.dlgCampos);
     let valor = null;
@@ -1057,6 +1070,7 @@ function preencherPainel(no) {
   el.editar.hidden = !editavel;
   el.renomear.hidden = !editavel;
   el.mover.hidden = !editavel;
+  el.excluir.hidden = !editavel;
   rotuloCentro(no);
   avisoPainel('');
   el.caminho.textContent = no.virtual ? `Pasta ${no.partes.join('/')}` : no.id;
@@ -1416,6 +1430,80 @@ async function moverNotaAberta() {
 el.centro.addEventListener('click', alternarCentro);
 el.mover.addEventListener('click', moverNotaAberta);
 
+// ---- Excluir (sempre pede confirmação; só mexe na pasta de trabalho, nunca nas pastas originais)
+const confirmar = (titulo, texto, ok = 'Excluir') =>
+  perguntar({ titulo, texto, ok, perigo: true, montar: () => () => ({ valor: true }) });
+
+async function excluirNotaAberta() {
+  const no = grafo?.porId.get(abertoId);
+  if (!no || no.virtual || semApi || !podeSair()) return;
+  avisoPainel('');
+  const sim = await confirmar(`Excluir ${no.nome}?`, 'O arquivo é apagado da pasta de trabalho e não dá para desfazer. Links para ela ficam quebrados.');
+  if (!sim) return;
+  try {
+    await comPausa(async () => {
+      await apagarNota(trabalho, no.id);
+      acompanharCentro((c) => (c === no.id ? null : c));
+      cache.clear();
+    });
+  } catch (erro) {
+    console.warn('[cerebro] excluir nota:', erro);
+    return avisoPainel(MSG_ERRO[erro?.codigo] ?? 'Não consegui excluir. Tente de novo.');
+  }
+  await ciclo();
+  avisoSistemas(`Nota ${no.nome} excluída.`, true);
+}
+
+async function excluirPastaDe(nome) {
+  if (!trabalho || semApi) return;
+  avisoSistemas('');
+  const origem = origens.find((o) => o.subpasta === nome);
+  const qtd = grafo?.cerebros.find((c) => c.nome === nome)?.notas ?? 0;
+  const sim = await confirmar(
+    `Excluir a pasta ${nome}?`,
+    `A pasta e ${plural(qtd, 'nota', 'notas')} saem da pasta de trabalho, sem como desfazer.${origem ? ' A pasta original não é alterada e a cópia automática dela para.' : ''}`,
+  );
+  if (!sim) return;
+  try {
+    await comPausa(async () => {
+      await apagarPasta(trabalho, nome);
+      delete reg.pastas[nome];
+      await salvarReg();
+      if (origem) {
+        await renomearEstado(trabalho, nome, null);
+        const nova = origens.filter((o) => o !== origem);
+        await guardarOrigens(nova);
+        origens = nova;
+        delete divergentes[nome];
+        semPermissao = semPermissao.filter((id) => id !== origem.id);
+      }
+      const prefixo = `${nome}/`;
+      acompanharCentro((c) => (c.startsWith(prefixo) ? null : c));
+      cache.clear();
+    });
+  } catch (erro) {
+    console.warn('[cerebro] excluir pasta:', erro);
+    return avisoSistemas(MSG_ERRO[erro?.codigo] ?? 'Não consegui excluir a pasta. Tente de novo.');
+  }
+  await ciclo();
+  avisoSistemas(`Pasta ${nome} excluída.`, true);
+}
+
+// Excluir projeto só desfaz o agrupamento: nenhuma pasta é apagada; elas pedem um novo projeto na faixa do topo.
+async function excluirProjeto(g) {
+  const sim = await confirmar(
+    `Excluir o projeto ${g.nome}?`,
+    `As ${plural(g.pastas.length, 'pasta', 'pastas')} dele não são apagadas: ficam sem projeto até você escolher outro.`,
+  );
+  if (!sim) return;
+  reg.projetos = reg.projetos.filter((p) => p.id !== g.id);
+  for (const [pasta, id] of Object.entries(reg.pastas)) if (id === g.id) delete reg.pastas[pasta];
+  salvarReg();
+  remontar();
+}
+
+el.excluir.addEventListener('click', excluirNotaAberta);
+
 // ---- Copiar para a área de transferência (higiene e instruções)
 async function copiarTexto(botao, texto, rotulo, aoFalhar) {
   try {
@@ -1505,7 +1593,7 @@ function preencherHigiene() {
   const total = a.vazias.length + a.quebrados.length + a.soltas.length + a.lixo.length;
   el.caminho.textContent = 'Pasta de trabalho inteira';
   el.titulo.textContent = 'Higiene da pasta';
-  el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = true;
+  el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = el.excluir.hidden = true;
   el.tags.replaceChildren();
   el.ligacoes.hidden = true;
 
@@ -1588,7 +1676,7 @@ function preencherAjuda() {
   const p = (texto) => Object.assign(document.createElement('p'), { textContent: texto });
   el.caminho.textContent = 'Singularidade';
   el.titulo.textContent = 'Como funciona';
-  el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = true;
+  el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = el.excluir.hidden = true;
   el.tags.replaceChildren();
   el.ligacoes.hidden = true;
 
@@ -1803,5 +1891,20 @@ el.legenda.replaceChildren(
     return li;
   }),
 );
+
+// Assinatura digitada, letra por letra (sem movimento se a pessoa pediu menos animação).
+{
+  const alvo = $('#assinatura');
+  const texto = 'by r1g00d';
+  if (cena.calmo) alvo.textContent = texto;
+  else {
+    let i = 0;
+    const digitar = () => {
+      alvo.textContent = texto.slice(0, ++i);
+      if (i < texto.length) setTimeout(digitar, 140);
+    };
+    setTimeout(digitar, 900);
+  }
+}
 
 iniciar();
