@@ -218,7 +218,7 @@ body.modo-tv .barra, body.modo-tv .menu, body.modo-tv .hud, body.modo-tv .legend
 body.modo-tv { cursor: none; }
 body.modo-tv:hover { cursor: default; }
 .painel { position: fixed; top: var(--faixa, 0px); right: 0; height: calc(100% - var(--faixa, 0px) - var(--barra)); width: min(500px, 100vw); display: flex; flex-direction: column; background: var(--vidro); backdrop-filter: blur(16px); border-left: 1px solid rgba(25, 240, 255, 0.3); transform: translateX(102%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden; }
-.painel.aberto { transform: none; visibility: visible; }
+.painel.aberto { transform: none; visibility: visible; z-index: 31; } /* acima do portão, para o Como funciona abrir já na tela inicial */
 @media (prefers-reduced-motion: reduce) { .painel { transition: none; } }
 .painel-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 24px 16px; border-bottom: 1px solid rgba(123, 92, 255, 0.35); }
 .p-caminho { margin: 0 0 6px; font-size: 12px; color: var(--texto-2); word-break: break-all; }
@@ -287,6 +287,10 @@ body.modo-tv:hover { cursor: default; }
 .portao.leve .portao-caixa { background: none; border: 0; backdrop-filter: none; padding: 0; align-items: center; }
 .portao.leve h2, .portao.leve p:not(.portao-erro):not(.portao-priv) { display: none; }
 .portao-priv { font-size: 12px; color: var(--texto-2); opacity: 0.8; }
+.portao-caixa { gap: 10px; }
+.portao-caixa > .botao, .portao-caixa > .botao-sec { box-sizing: border-box; width: min(280px, 100%); min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 8px 14px; font-size: 13px; text-align: center; }
+.portao-caixa > .botao-sec { background: rgba(10, 6, 32, 0.75); }
+.portao-caixa > [hidden] { display: none; }
 .portao-erro { color: #ff8fb0; font-size: 13px; }
 .portao-erro:empty { display: none; }
 .alternativa { position: relative; }

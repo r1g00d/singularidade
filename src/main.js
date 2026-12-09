@@ -1931,7 +1931,7 @@ function preencherAjuda() {
     h('O que é'),
     p('Um mapa 3D das suas notas em Markdown. Cada nota é uma estrela ou um planeta, e os links [[assim]] viram linhas entre elas.'),
     h('Projetos e pastas'),
-    p('A pasta de trabalho é onde está este arquivo. Cada pasta que você adiciona é copiada para uma subpasta dela e vira uma pasta no mapa. Cada projeto é um buraco negro, e as pastas dele giram em volta, puxados de leve.'),
+    p('A pasta de trabalho é a pasta do seu computador que você escolhe para guardar as notas. Cada pasta que você adiciona é copiada para uma subpasta dela e vira uma pasta no mapa. Cada projeto é um buraco negro, e as pastas dele giram em volta, puxadas de leve.'),
     p('Na lista Projetos e pastas, arraste uma pasta para outro projeto (ou use Mover). Ir leva até o projeto ou a pasta e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.'),
     h('Suas notas'),
     p('Nova nota escreve uma nota, Importar nota traz arquivos .md seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
@@ -2117,6 +2117,7 @@ el.listaNotas.addEventListener('click', abrirListaNotas);
 
 // ---- Como funciona sempre à vista na barra
 el.ajudaBarra.addEventListener('click', () => abrirAjuda());
+document.getElementById('portao-ajuda').addEventListener('click', () => abrirAjuda());
 
 // ---- Exemplo (sem pasta) e baixar uma nota
 el.demo.addEventListener('click', () => iniciarLeitura({ ...DEMO, quando: null }));
