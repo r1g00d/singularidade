@@ -4,6 +4,20 @@ Suas notas em Markdown num mapa 3D. Cada **projeto** vira um buraco negro, as **
 
 ![Singularidade mostrando três projetos](docs/captura.jpg)
 
+## Abrir
+
+### [Abrir a Singularidade](https://r1g00d.github.io/singularidade/)
+
+Use no **Chrome ou Edge**, no computador. Não precisa baixar nem instalar nada.
+
+1. Abra o link. O mapa de exemplo já aparece.
+2. Clique em **Começar do zero** (ou em **Abrir minha pasta de notas**, se já tiver notas em `.md`).
+3. Pronto. Suas notas ficam no seu computador e nada é enviado.
+
+Quer um ícone no computador? Clique em **Instalar como app**. Sem internet? Baixe o `singularidade.html` na [página de releases](../../releases): abre com dois cliques, só que sem instalar e sem atualização automática.
+
+Firefox, Safari e celular mostram o exemplo e abrem pastas só para leitura. Para escrever notas, use o Chrome ou o Edge.
+
 Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada para a nuvem. Saiu isto: **um único arquivo HTML**, que roda direto no navegador e não fala com nenhum servidor.
 
 ## O que dá para fazer
@@ -25,7 +39,7 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 
 Você precisa do **Chrome ou Edge** (ou outro navegador baseado em Chromium), porque o app usa a API de pastas do navegador.
 
-O repositório **não tem um `index.html` para abrir**: o app é o arquivo único `singularidade.html`. Baixe ele pronto na [página de releases](../../releases) ou gere o seu (veja "Gerar o arquivo você mesmo").
+O app é o arquivo único `singularidade.html`. Quem usa o link acima não precisa dele; para trabalhar offline, baixe-o na [página de releases](../../releases) ou gere o seu (veja "Para desenvolvedores" no fim).
 
 São três pastas diferentes, e é fácil confundir:
 
@@ -72,7 +86,7 @@ Em computador mais fraco, use **Modo leve**: a imagem continua em alta definiç�
 - Suas notas são lidas por você, no navegador. Para compartilhar o app com alguém, mande **só o `singularidade.html`**, nunca a pasta de trabalho (ela tem suas notas).
 - O app guarda o agrupamento em projetos em `.cerebro/projetos.json`, dentro da pasta de trabalho.
 
-## Gerar o arquivo você mesmo
+## Para desenvolvedores: gerar o arquivo você mesmo
 
 Precisa de [Node.js](https://nodejs.org) 18 ou mais novo.
 

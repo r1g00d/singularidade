@@ -49,7 +49,23 @@ const HTML_ORIGINAL = '<!DOCTYPE html>' + document.documentElement.outerHTML;
 if (location.protocol.startsWith('http') && !document.getElementById('dados')) {
   document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'manifest.webmanifest' }));
   navigator.serviceWorker?.register('sw.js').catch(() => {});
+  // Versão nova: o service worker troca sozinho; se a página já estava aberta com a antiga, avisa para recarregar.
+  const tinhaControle = Boolean(navigator.serviceWorker?.controller);
+  navigator.serviceWorker?.addEventListener('controllerchange', () => {
+    if (tinhaControle) document.getElementById('atualizar').hidden = false;
+  });
 }
+// Botão de instalar visível: o Chrome só avisa quando o app é instalável (https ou localhost).
+let convite = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  convite = e;
+  for (const id of ['instalar', 'instalar-menu']) document.getElementById(id).hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  convite = null;
+  for (const id of ['instalar', 'instalar-menu']) document.getElementById(id).hidden = true;
+});
 
 const $ = (s) => document.querySelector(s);
 const el = {
@@ -80,6 +96,7 @@ const el = {
   portaoErro: $('#portao-erro'),
   escolher: $('#escolher'),
   liberar: $('#liberar'),
+  copiarLink: $('#copiar-link'),
   alternativa: $('#alternativa'),
   legenda: $('#legenda'),
   sistemas: $('#sistemas'),
@@ -190,17 +207,20 @@ function mostrarPortao(modo, nomePasta) {
   el.escolher.textContent = modo === 'liberar-trabalho' ? 'Escolher outra pasta' : 'Escolher a pasta de trabalho';
   el.escolher.className = modo === 'liberar-trabalho' ? 'botao-sec' : 'botao';
   el.liberar.hidden = modo !== 'liberar-trabalho';
+  el.copiarLink.hidden = modo !== 'sem-api' || !location.protocol.startsWith('http');
+  el.demo.className = modo === 'sem-api' ? 'botao' : 'botao-sec';
   el.demo.hidden = modo === 'liberar-trabalho';
   el.zero.hidden = modo !== 'escolher-trabalho'; // criar notas exige poder gravar na pasta
   if (modo === 'liberar-trabalho') {
     el.portaoTitulo.textContent = 'Pasta de trabalho';
-    el.portaoTexto.textContent = `O Chrome pede um clique para voltar a editar a pasta “${nomePasta}”.`;
+    el.portaoTexto.textContent = 'O navegador pede a permissão de novo a cada visita, por segurança. Um clique e as notas voltam.';
+    el.liberar.textContent = `Continuar de onde parei: ${nomePasta}`;
     el.liberar.focus();
   } else if (modo === 'sem-api') {
-    el.portaoTitulo.textContent = 'Abrir uma pasta';
+    el.portaoTitulo.textContent = 'Para editar, use o Chrome ou o Edge';
     el.escolher.hidden = true;
     el.portaoTexto.textContent =
-      'Este navegador não lê pastas ao vivo. Abra uma pasta com notas abaixo; para atualizar, abra de novo. No Chrome a leitura é ao vivo.';
+      'Este navegador só mostra as notas. Veja o exemplo ou abra uma pasta só para ler. Para escrever e gravar notas, abra este endereço no Chrome ou no Edge, no computador.';
   } else {
     el.portaoTitulo.textContent = 'Pasta de trabalho';
     el.portaoTexto.textContent = '';
@@ -287,6 +307,25 @@ async function escolherPasta(opcoes = {}) {
 el.escolher.addEventListener('click', () => escolherPasta());
 // Começar do zero: o seletor abre em Documentos (lá dá para criar uma pasta nova) e, com a pasta vazia, a primeira pasta de notas é pedida na hora.
 el.zero.addEventListener('click', () => escolherPasta({ startIn: 'documents' }));
+
+el.copiarLink.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href.split('#')[0]);
+    el.copiarLink.textContent = 'Link copiado';
+  } catch {
+    el.portaoErro.textContent = 'Não consegui copiar. Copie o endereço da barra do navegador.';
+  }
+});
+const instalarApp = async () => {
+  if (!convite) return;
+  convite.prompt();
+  await convite.userChoice.catch(() => {});
+  convite = null;
+  for (const id of ['instalar', 'instalar-menu']) document.getElementById(id).hidden = true;
+};
+document.getElementById('instalar').addEventListener('click', instalarApp);
+document.getElementById('instalar-menu').addEventListener('click', instalarApp);
+document.getElementById('atualizar-btn').addEventListener('click', () => location.reload());
 
 el.liberar.addEventListener('click', async () => {
   try {

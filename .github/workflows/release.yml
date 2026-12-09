@@ -1,0 +1,20 @@
+# Anexa o singularidade.html (plano B offline) a uma Release quando uma tag v* é enviada. Ex.: git tag v1.0 && git push origin v1.0
+name: Criar release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - run: gh release create "$GITHUB_REF_NAME" dist/singularidade.html --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

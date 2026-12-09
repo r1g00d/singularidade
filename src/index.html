@@ -31,6 +31,7 @@
     <span id="fps" class="fps" title="Quadros por segundo desta página"></span>
   </div>
   <p id="fps-aviso" class="fps-aviso" role="status" hidden><span id="fps-texto"></span> <button id="fps-leve" type="button" class="botao-sec">Ligar modo leve</button></p>
+  <p id="atualizar" class="fps-aviso" role="status" hidden>Nova versão pronta. <button id="atualizar-btn" type="button" class="botao-sec">Atualizar</button></p>
   <p id="estado" class="estado" aria-live="polite">Aguardando a pasta de trabalho…</p>
   <div class="busca">
     <label for="busca" class="vis-oculto">Buscar nota</label>
@@ -80,6 +81,7 @@
   <button role="menuitem" id="pausar" type="button" class="botao-sec">Pausar movimento</button>
   <button role="menuitem" id="tv" type="button" class="botao-sec" hidden>Modo TV</button>
   <button role="menuitem" id="exportar" type="button" class="botao-sec" hidden>Exportar para compartilhar</button>
+  <button role="menuitem" id="instalar-menu" type="button" class="botao-sec" hidden>Instalar como app</button>
   <button role="menuitem" id="instrucoes" type="button" class="botao-sec" hidden>Como funciona</button>
   <button role="menuitem" id="lixeira" type="button" class="botao-sec" hidden>Lixeira</button>
 </div>
@@ -143,7 +145,10 @@
     <button id="liberar" type="button" class="botao" hidden>Liberar a pasta</button>
     <button id="zero" type="button" class="botao-sec" title="Escolha ou crie uma pasta vazia: a Singularidade cria nela as pastas e as notas que você for escrevendo">Começar do zero</button>
     <button id="demo" type="button" class="botao-sec">Ver exemplo</button>
+    <button id="instalar" type="button" class="botao-sec" hidden>Instalar como app</button>
+    <button id="copiar-link" type="button" class="botao-sec" hidden>Copiar o link</button>
     <label class="botao-sec alternativa">Abrir sem atualização automática<input id="alternativa" type="file" webkitdirectory multiple class="vis-oculto"></label>
+    <p class="portao-priv">Suas notas ficam no seu computador. Nada é enviado.</p>
     <p id="portao-erro" class="portao-erro" role="alert"></p>
   </div>
 </div>
