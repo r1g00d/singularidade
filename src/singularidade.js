@@ -118,7 +118,6 @@ const LENTE = {
     uCentro: { value: new THREE.Vector2(0.5, 0.5) },
     uRaio: { value: 0 },
     uAspecto: { value: 1 },
-    uDesfoque: { value: 1 },
     uEl: { value: new THREE.Vector4() }, // eixos do disco na tela (elipse do contorno)
     uAltura: { value: 1080 }, // altura da imagem em pixels
   },
@@ -132,27 +131,18 @@ const LENTE = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform vec2 uCentro;
-    uniform float uRaio, uAspecto, uDesfoque, uAltura;
+    uniform float uRaio, uAspecto, uAltura;
     uniform vec4 uEl;
     varying vec2 vUv;
     void main() {
       vec2 d = vUv - uCentro;
       d.x *= uAspecto;
-      float r = length(d);
-      vec2 uv = vUv;
-      // A curvatura da luz agora é calculada no próprio disco (traçado de raios); aqui só uma lente leve no fundo.
-      if (uRaio > 0.0 && r > uRaio * 1.02) {
-        // Lente fina: a luz de trás aparece deslocada para fora (anel de Einstein em r = uRaio).
-        float desvio = 0.0 * uRaio * uRaio / r * (1.0 - smoothstep(uRaio * 4.0, uRaio * 9.0, r));
-        vec2 o = normalize(d) * desvio;
-        o.x /= uAspecto;
-        uv = vUv - o;
-      }
+      vec2 uv = vUv; // a curvatura da luz é calculada no próprio disco (traçado de raios)
       // Desfoque do espaço colado no contorno do disco (que fica nítido): faixa de poucos pixels, medida a partir
       // da elipse do disco na tela. Só gasta as amostras extras dentro da faixa.
       float peso = 0.0;
       float det = uEl.x * uEl.w - uEl.z * uEl.y;
-      if (uRaio > 0.0 && uDesfoque > 0.5 && abs(det) > 1e-10) {
+      if (uRaio > 0.0 && abs(det) > 1e-10) {
         vec2 q = vec2(uEl.w * d.x - uEl.z * d.y, uEl.x * d.y - uEl.y * d.x) / det; // posição no plano do disco; 1 = borda
         float esc = uAltura / 1080.0;
         float px = length(d) * (1.0 - 1.0 / max(length(q), 0.0001)) * uAltura; // pixels além da borda
@@ -192,7 +182,6 @@ export function criarSingularidades(cena, brilho, calmo) {
   const geoQuadro = new THREE.PlaneGeometry(2, 2);
   const QUADRO = DISCO_FORA * 1.15; // meio lado do quadro de traçado de raios
   const qMundo = new THREE.Quaternion();
-  const eixo = new THREE.Vector3();
 
   const lente = new ShaderPass(LENTE);
   lente.setSize = (_, altura) => (lente.uniforms.uAltura.value = altura);
@@ -344,8 +333,6 @@ export function criarSingularidades(cena, brilho, calmo) {
         uniformesDisco.uD.value.copy(camera.position).sub(raiz.position).normalize().applyQuaternion(qMundo);
         uniformesDisco.uR.value.set(1, 0, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
         uniformesDisco.uU.value.set(0, 1, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
-        uniformesDisco.uPassos.value = 140;
-        uniformesDisco.uH.value = 0.045;
         if (calmo) return;
         uniformesDisco.uTempo.value = t + this.fase;
         const pos = geoQueda.attributes.position.array;
@@ -360,7 +347,9 @@ export function criarSingularidades(cena, brilho, calmo) {
           pos[i * 3 + 1] = alturas[i] * Math.min(6 * K, raios[i] * 0.08);
           pos[i * 3 + 2] = Math.sin(angulos[i]) * raios[i];
           cor.copy(quente).lerp(frio, k).multiplyScalar(1.2 - k * 0.7);
-          cores.set([cor.r, cor.g, cor.b], i * 3);
+          cores[i * 3] = cor.r;
+          cores[i * 3 + 1] = cor.g;
+          cores[i * 3 + 2] = cor.b;
         }
         geoQueda.attributes.position.needsUpdate = true;
         geoQueda.attributes.color.needsUpdate = true;
@@ -371,7 +360,8 @@ export function criarSingularidades(cena, brilho, calmo) {
         for (let k = 0; k < n; k++) this.rel[k].copy(this.cerebros[k].pos).sub(raiz.position);
         const fpos = geoFio.attributes.position.array;
         const fcores = geoFio.attributes.color.array;
-        for (let i = 0; i < this.total; i++) {
+        const ate = contagemFio(this); // no modo leve só se calcula o que se desenha
+        for (let i = 0; i < ate; i++) {
           const k = i % n;
           const rc = this.rel[k];
           let s = progresso[i] + dt * velocidade[i] * (1 + 2.5 * progresso[i]);

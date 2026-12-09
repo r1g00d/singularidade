@@ -23,7 +23,7 @@ export function migrar(nomes) {
 }
 
 // Nome de projeto novo que não repete outro (sem diferenciar maiúsculas): Nome, Nome 2, Nome 3...
-export function nomeDeProjetoUnico(base, reg) {
+function nomeDeProjetoUnico(base, reg) {
   const limpo = base.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Projeto';
   const usado = (n) => n === NOME_SEM_PROJETO || reg.projetos.some((p) => igual(p.nome, n));
   if (!usado(limpo)) return limpo;

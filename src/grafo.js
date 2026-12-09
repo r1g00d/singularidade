@@ -32,7 +32,7 @@ function lerYamlSimples(yaml) {
   return meta;
 }
 
-export function separarFrontmatter(texto) {
+function separarFrontmatter(texto) {
   const m = texto.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!m) return { meta: {}, corpo: texto };
   return { meta: lerYamlSimples(m[1]), corpo: texto.slice(m[0].length) };
@@ -173,7 +173,7 @@ export function montarGrafo(notas, centros = new Set()) {
     if (g === '') {
       for (const no of lista) {
         no.estrela = true;
-        sistemas.push({ chave: no.id, cerebro, regiao: 'nucleo', estrela: no, planetas: [] });
+        sistemas.push({ cerebro, regiao: 'nucleo', estrela: no, planetas: [] });
       }
       continue;
     }
@@ -199,12 +199,12 @@ export function montarGrafo(notas, centros = new Set()) {
       nucleos.push(estrela);
     }
     estrela.estrela = true;
-    sistemas.push({ chave: `${cerebro}/${g}`, cerebro, regiao: regiaoDe(g), estrela, planetas: lista.filter((no) => no !== estrela) });
+    sistemas.push({ cerebro, regiao: regiaoDe(g), estrela, planetas: lista.filter((no) => no !== estrela) });
   }
 
   for (const no of centrosSoltos) {
     no.estrela = true;
-    sistemas.push({ chave: no.id, cerebro: no.cerebro, regiao: regiaoDe(grupoDe(no)), estrela: no, planetas: [] });
+    sistemas.push({ cerebro: no.cerebro, regiao: regiaoDe(grupoDe(no)), estrela: no, planetas: [] });
   }
 
   const porId = new Map([...nos, ...nucleos].map((no) => [no.id, no]));
@@ -219,5 +219,5 @@ export function montarGrafo(notas, centros = new Set()) {
       sistemas: sistemas.filter((s) => s.cerebro === nome),
     }));
 
-  return { nos, nucleos, links, sistemas, cerebros, porId, resolver };
+  return { nos, links, sistemas, cerebros, porId, resolver };
 }

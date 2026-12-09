@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { grau } from './grafo.js';
+import { SEM_PROJETO, NOME_SEM_PROJETO } from './projetos.js';
 import { criarSingularidades, HORIZONTE, DISCO_FORA } from './singularidade.js';
 import { criarEspaco } from './espaco.js';
 
@@ -20,13 +21,7 @@ const POR_ANEL = 5;
 // Escala do cérebro e das âncoras: mais espaço entre os sistemas.
 const ESCALA = 1.5;
 
-const COR = {
-  fundo: 0x04030c,
-  magenta: 0xff2bd6,
-  ciano: 0x19f0ff,
-  ambar: 0xffb547,
-  violeta: 0x7b5cff,
-};
+const COR = { fundo: 0x04030c, ambar: 0xffb547 };
 // Três tipos de estrela, como no céu de verdade: gigante vermelha (a maior, mais fria), amarela (como o Sol) e azul (pequena, quente e muito brilhante).
 export const TIPOS_ESTRELA = {
   vermelha: { cor: 0xff4a28, nucleo: [1, 0.5, 0.3], nucleoBrilho: 2, brilho: 1.7, halo: 0.5, haloEsc: 5.6 },
@@ -190,13 +185,13 @@ const suave = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const comRebote = (k) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const hex = (cor) => `#${cor.toString(16).padStart(6, '0')}`;
+export const hex = (cor) => `#${cor.toString(16).padStart(6, '0')}`;
 // Câmera da visão geral: um pouco de lado e de cima, olhando para o centro.
 const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTRO);
 // Câmera do modo 2D: bem de cima, olhando reto para baixo.
 const posMapa = (d, saida) => saida.set(0, 1.05 * d, 0.01 * d).add(CENTRO);
 
-export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
+export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Modo leve (lembrado entre visitas): mesma qualidade de imagem (resolução, brilho, desfoque e buraco negro), mas menos
   // estrelas no céu, menos partículas (um quarto das que caem no buraco negro) e menos estrelas pulsando.
@@ -469,7 +464,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       if (nomes.length) projetos.push({ id: g.id, nome: g.nome, nomes, centro: g.centro });
     }
     const resto = lista.filter((c) => !usados.has(c.nome)).map((c) => c.nome);
-    if (resto.length) projetos.push({ id: 'sem-projeto', nome: 'Sem projeto', nomes: resto });
+    if (resto.length) projetos.push({ id: SEM_PROJETO, nome: NOME_SEM_PROJETO, nomes: resto });
 
     let soma = 0;
     const qtds = lista.map((c) => {
@@ -777,8 +772,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     focoRecomecar = Boolean(foco || alvoCerebro);
     ajustarLimites();
     ajustarVisaoGeral();
-    pintarLinhas();
-    aplicarConjunto();
+    aplicarConjunto(); // já repinta as linhas
   }
 
   function novoPulso(p) {
@@ -835,7 +829,15 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       const alfa = conjunto ? (dentro ? 0.95 : 0.03) : 0.13;
       ca.copy(a.malha.material.color).multiplyScalar(dentro ? 0.7 : 0.45);
       cb.copy(b.malha.material.color).multiplyScalar(dentro ? 0.7 : 0.45);
-      cores.set([ca.r, ca.g, ca.b, alfa, cb.r, cb.g, cb.b, alfa], i * 8);
+      const o = i * 8;
+      cores[o] = ca.r;
+      cores[o + 1] = ca.g;
+      cores[o + 2] = ca.b;
+      cores[o + 3] = alfa;
+      cores[o + 4] = cb.r;
+      cores[o + 5] = cb.g;
+      cores[o + 6] = cb.b;
+      cores[o + 7] = alfa;
     });
     linhas.geometry.attributes.color.needsUpdate = true;
   }
@@ -884,7 +886,6 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     passando = n;
     canvas.style.cursor = n ? 'pointer' : 'grab';
     aplicarConjunto();
-    aoPassar?.(n?.no ?? null);
   });
   canvas.addEventListener('pointerleave', () => {
     if (!passando) return;
@@ -1120,7 +1121,9 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
         if (p.t >= 1) novoPulso(p);
         const [a, b] = p.ida ? p.l : [p.l[1], p.l[0]];
         tmp.lerpVectors(a.pos, b.pos, p.t);
-        pos.set([tmp.x, tmp.y, tmp.z], i * 3);
+        pos[i * 3] = tmp.x;
+        pos[i * 3 + 1] = tmp.y;
+        pos[i * 3 + 2] = tmp.z;
       });
       pulsos.geometry.attributes.position.needsUpdate = true;
     }

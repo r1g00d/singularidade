@@ -1,4 +1,4 @@
-import { criarCena, COR_REGIAO, CORES_CEREBRO, TIPOS_ESTRELA } from './cena.js';
+import { criarCena, COR_REGIAO, CORES_CEREBRO, TIPOS_ESTRELA, hex } from './cena.js';
 import { montarGrafo, semAcento, grau, SOLTAS } from './grafo.js';
 import { renderizarMarkdown } from './markdown.js';
 import {
@@ -122,7 +122,6 @@ const el = {
   mover: $('#p-mover'),
 };
 
-const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // Estado da página (declarado antes da cena, que pode chamar os retornos logo ao montar).
@@ -208,7 +207,6 @@ function esconderPortao() {
 
 function entrarSemApi() {
   semApi = true;
-  document.body.classList.add('sem-api');
   el.instrucoes.hidden = true;
   el.reler.hidden = true;
   mostrarAcoesDeGravacao(false);
@@ -906,7 +904,6 @@ function atualizarFaixa() {
   faixaChave = chave;
   faixaPasta = nome;
   el.faixa.hidden = !nome;
-  document.body.classList.toggle('com-faixa', Boolean(nome));
   el.faixaCampos.replaceChildren();
   el.faixaErro.textContent = '';
   if (!nome) {

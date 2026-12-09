@@ -136,7 +136,7 @@ const CONSTELACOES = [
 ];
 
 // RA (horas) e Dec (graus) para direção unitária.
-export function raDecParaDirecao(ra, dec) {
+function raDecParaDirecao(ra, dec) {
   const a = ra * 15 * (Math.PI / 180), d = dec * (Math.PI / 180);
   return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a));
 }
@@ -158,7 +158,7 @@ function criarRotulo(texto) {
   };
   desenhar();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false, sizeAttenuation: true, fog: false, toneMapped: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   sprite.scale.set(800, 100, 1); // altura ~100 a 2340 de distância
   return sprite;
 }
@@ -210,7 +210,6 @@ export function criarEspaco(cena, dpr, renderer) {
     fase[i] = Math.random();
     const base = CLASSE_COR[sortearClasse()];
     cor.set([base[0] * forca, base[1] * forca, base[2] * forca], i * 3);
-    candidatas.push({ p: d.toArray(), tam: tam[i], fase: fase[i], cor: [base[0] * forca, base[1] * forca, base[2] * forca] });
     i++;
   }
   const geo = new THREE.BufferGeometry();
