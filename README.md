@@ -42,9 +42,11 @@ Passo a passo:
 3. Clique em **Adicionar pasta** e escolha uma pasta de origem. O app **copia** os `.md` dela para uma subpasta da pasta de trabalho e pergunta de qual projeto ela faz parte.
 4. Repita o passo 3 para cada pasta de notas que quiser ver no mapa.
 
+**Sem notas ainda?** Na tela inicial, **Começar do zero** abre o seletor de pastas em Documentos: escolha ou crie uma pasta vazia (o seletor tem o botão de nova pasta). O app pergunta o nome da primeira pasta de notas e do projeto, cria a pasta e a nota principal, e daí em diante cada pasta e cada nota que você criar pelo Menu vira um arquivo `.md` de verdade nessa pasta. **Ver exemplo** mostra o mapa só para conhecer, sem gravar nada.
+
 Depois disso, o app relê a pasta de trabalho a cada 10 segundos. Se uma nota mudar na origem e você não a tiver editado na cópia, a cópia é atualizada. Se mudou dos dois lados, o app avisa que divergiu e não sobrescreve nada.
 
-Na próxima vez, o navegador lembra da pasta de trabalho e basta um clique para liberar de novo. Sem notas ainda? Use **Ver exemplo** na tela inicial.
+Na próxima vez, o navegador lembra da pasta de trabalho e basta um clique para liberar de novo.
 
 ### Atalhos
 

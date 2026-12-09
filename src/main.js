@@ -115,6 +115,7 @@ const el = {
   exportar: $('#exportar'),
   baixar: $('#p-baixar'),
   demo: $('#demo'),
+  zero: $('#zero'),
   menu: $('#menu'),
   tvBarra: $('#tv-barra'),
   tvRotulo: $('#tv-rotulo'),
@@ -183,6 +184,7 @@ function mostrarPortao(modo, nomePasta) {
   el.escolher.className = modo === 'liberar-trabalho' ? 'botao-sec' : 'botao';
   el.liberar.hidden = modo !== 'liberar-trabalho';
   el.demo.hidden = modo === 'liberar-trabalho';
+  el.zero.hidden = modo !== 'escolher-trabalho'; // criar notas exige poder gravar na pasta
   if (modo === 'liberar-trabalho') {
     el.portaoTitulo.textContent = 'Pasta de trabalho';
     el.portaoTexto.textContent = `O Chrome pede um clique para voltar a editar a pasta “${nomePasta}”.`;
@@ -263,9 +265,9 @@ async function iniciar() {
   mostrarPortao('escolher-trabalho');
 }
 
-el.escolher.addEventListener('click', async () => {
+async function escolherPasta(opcoes = {}) {
   try {
-    const alca = await showDirectoryPicker({ id: 'trabalho', mode: 'readwrite' });
+    const alca = await showDirectoryPicker({ id: 'trabalho', mode: 'readwrite', ...opcoes });
     await guardarTrabalho(alca).catch(() => {});
     await conectarTrabalho(alca);
   } catch (erro) {
@@ -274,7 +276,10 @@ el.escolher.addEventListener('click', async () => {
       'O Chrome não deixou escolher a pasta por aqui. Tente de novo ou use “Abrir sem atualização automática”.';
     console.warn('[cerebro] escolher pasta:', erro);
   }
-});
+}
+el.escolher.addEventListener('click', () => escolherPasta());
+// Começar do zero: o seletor abre em Documentos (lá dá para criar uma pasta nova) e, com a pasta vazia, a primeira pasta de notas é pedida na hora.
+el.zero.addEventListener('click', () => escolherPasta({ startIn: 'documents' }));
 
 el.liberar.addEventListener('click', async () => {
   try {
@@ -306,6 +311,7 @@ el.alternativa.addEventListener('change', async () => {
 });
 
 // ---- Conexão com a pasta de trabalho
+let ofertouPrimeira = false;
 async function conectarTrabalho(alca) {
   while (lendo) await dormir(100);
   trabalho = alca;
@@ -318,6 +324,10 @@ async function conectarTrabalho(alca) {
   regExistia = Boolean(lido);
   const ok = await ciclo();
   if (!ok) return;
+  if (!grafo?.nos.length && !ofertouPrimeira) {
+    ofertouPrimeira = true; // uma vez por sessão: quem cancelar usa o Menu depois
+    novoCerebro({ primeira: true });
+  }
   clearInterval(relogioLeitura);
   relogioLeitura = setInterval(() => {
     if (document.visibilityState === 'visible') ciclo();
@@ -950,12 +960,14 @@ const esperarLeitura = async () => {
 };
 
 // ---- Novo cérebro: pasta nova na pasta de trabalho, já com a nota principal
-async function novoCerebro() {
+async function novoCerebro({ primeira = false } = {}) {
   if (!trabalho || semApi) return;
   avisoSistemas('');
   const r = await perguntar({
-    titulo: 'Novo cérebro',
-    texto: 'Cria uma pasta nova na pasta de trabalho, com a nota principal dentro.',
+    titulo: primeira ? 'Sua primeira pasta de notas' : 'Novo cérebro',
+    texto: primeira
+      ? 'A pasta de trabalho está vazia. Cada pasta vira um grupo de notas no mapa e cada projeto, um buraco negro. Dê um nome à primeira pasta e ao projeto dela: a pasta e a nota principal são criadas agora.'
+      : 'Cria uma pasta nova na pasta de trabalho, com a nota principal dentro.',
     ok: 'Criar',
     montar: (corpo) => {
       const nome = criarEntrada(80);
@@ -986,7 +998,7 @@ async function novoCerebro() {
     await esperarLeitura();
     await ciclo();
     if (grafo?.cerebros.some((c) => c.nome === sub)) cena.irPara(sub);
-    avisoSistemas(`Cérebro ${sub} criado.`, true);
+    avisoSistemas(primeira ? `Pasta ${sub} criada. Use o Menu, Nova nota, para escrever.` : `Cérebro ${sub} criado.`, true);
   } catch (erro) {
     console.warn('[cerebro] novo cérebro:', erro);
     avisoSistemas('Não consegui criar o cérebro. Tente de novo.');
