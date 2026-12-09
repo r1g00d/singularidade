@@ -5,7 +5,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "pwa": "npm run build && node scripts/pwa.mjs"
   },
   "license": "MIT",
   "author": "Joao V. Rigo",

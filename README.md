@@ -48,6 +48,12 @@ Depois disso, o app relê a pasta de trabalho a cada 10 segundos. Se uma nota mu
 
 Na próxima vez, o navegador lembra da pasta de trabalho e basta um clique para liberar de novo.
 
+### Instalar como aplicativo
+
+Se o repositório estiver publicado no GitHub Pages, abra o endereço no Chrome ou Edge e clique em **Instalar** (ícone na barra de endereço, ou menu, Instalar Singularidade). O app ganha atalho e janela própria, abre sem internet e se atualiza sozinho a cada publicação. As notas continuam na pasta de trabalho do seu computador: o Pages só entrega o código.
+
+Para quem mantém o repositório: em Settings, Pages, escolha **GitHub Actions** como fonte; o fluxo em `.github/workflows/pages.yml` gera e publica o app a cada push na `main`. Para testar localmente, rode `npm run pwa` e sirva a pasta `dist/pwa` por http (o navegador só instala de `https` ou `localhost`).
+
 ### Atalhos
 
 | Ação | Como |

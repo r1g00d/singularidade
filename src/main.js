@@ -45,6 +45,12 @@ import {
 // Cópia do HTML como veio, antes de qualquer mudança: serve de base para exportar um arquivo só de leitura.
 const HTML_ORIGINAL = '<!DOCTYPE html>' + document.documentElement.outerHTML;
 
+// App instalável: só quando a página vem de um endereço http(s) (GitHub Pages ou localhost). O arquivo aberto do disco e o exportado ficam como estão.
+if (location.protocol.startsWith('http') && !document.getElementById('dados')) {
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'manifest.webmanifest' }));
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
+
 const $ = (s) => document.querySelector(s);
 const el = {
   estado: $('#estado'),
