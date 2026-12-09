@@ -191,7 +191,7 @@ const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTR
 // Câmera do modo 2D: bem de cima, olhando reto para baixo.
 const posMapa = (d, saida) => saida.set(0, 1.05 * d, 0.01 * d).add(CENTRO);
 
-export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
+export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoClicarVazio, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Modo leve (lembrado entre visitas): mesma qualidade de imagem (resolução, brilho, desfoque e buraco negro), mas menos
   // estrelas no céu, menos partículas (um quarto das que caem no buraco negro) e menos estrelas pulsando.
@@ -862,12 +862,21 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoMud
     return melhor;
   }
 
+  // Sem nenhuma nota só resta o buraco negro do meio: clicar nele pede para começar.
+  function sobBuracoVazio(x, y) {
+    if (nos.length || !aoClicarVazio) return false;
+    proj.copy(CENTRO).project(camera);
+    if (proj.z > 1) return false;
+    return Math.hypot((proj.x * 0.5 + 0.5) * innerWidth - x, (-proj.y * 0.5 + 0.5) * innerHeight - y) < Math.max(70, innerHeight * 0.13);
+  }
+
   let toque = null;
   canvas.addEventListener('pointerdown', (e) => (toque = { x: e.clientX, y: e.clientY }));
   canvas.addEventListener('pointerup', (e) => {
     if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 5) return;
     const n = noSob(e.clientX, e.clientY);
     if (n) aoClicar(n.no.id);
+    else if (sobBuracoVazio(e.clientX, e.clientY)) aoClicarVazio();
     else aoClicarFora?.();
   });
   // Ao soltar o foco o cursor costuma ficar em cima da nota que acabou de fechar: sem isso o
@@ -882,6 +891,7 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoMud
       semRealce = null;
     }
     const n = noSob(e.clientX, e.clientY);
+    if (!n) canvas.style.cursor = sobBuracoVazio(e.clientX, e.clientY) ? 'pointer' : 'grab';
     if (n === passando) return;
     passando = n;
     canvas.style.cursor = n ? 'pointer' : 'grab';

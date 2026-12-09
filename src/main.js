@@ -163,6 +163,7 @@ const modalAberto = () => el.aviso.open || el.dlg.open;
 const cena = criarCena($('#palco'), $('#rotulos'), {
   aoClicar: abrir,
   aoClicarFora: () => abertoId && fechar(),
+  aoClicarVazio: () => abrirInicio(),
   aoLeveAutomatico: (fps) => {
     mostrarLeve();
     el.estado.textContent = `Tela lenta (${fps} quadros por segundo): modo leve ligado. Para voltar: Menu, Modo desempenho.`;
@@ -392,7 +393,7 @@ el.reler.addEventListener('click', () => ciclo());
 
 const textoEstado = () => {
   if (!grafo) return 'Aguardando a pasta de trabalho…';
-  if (!grafo.nos.length) return 'Nenhuma nota ainda. Use o Menu: Criar pasta nova, Nova nota ou Adicionar pasta existente.';
+  if (!grafo.nos.length) return leitura ? 'Nenhuma nota neste arquivo.' : 'Nenhuma nota ainda. Clique no buraco negro para começar, ou use o Menu.';
   if (leitura) {
     const quando = quandoExport ? ` Exportado em ${new Date(quandoExport).toLocaleDateString('pt-BR')}.` : ' Exemplo.';
     return `Somente leitura. ${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}.${quando}`;
@@ -1009,6 +1010,40 @@ async function novoCerebro({ primeira = false } = {}) {
     console.warn('[cerebro] novo cérebro:', erro);
     avisoSistemas('Não consegui criar o cérebro. Tente de novo.');
   }
+}
+
+// ---- Mapa vazio (tudo excluído): clicar no buraco negro abre o início de novo
+async function abrirInicio() {
+  if (!trabalho || semApi || leitura || grafo?.nos.length) return;
+  let acao = null;
+  await perguntar({
+    titulo: 'Por onde começar?',
+    texto: 'O mapa está vazio. Escolha uma opção.',
+    ok: 'Fechar',
+    semCancelar: true,
+    montar: (corpo) => {
+      const lista = document.createElement('div');
+      lista.className = 'dlg-campos';
+      const opcoes = [
+        ['primeira', 'Criar a primeira pasta de notas'],
+        ['existente', 'Adicionar uma pasta de notas que já tenho'],
+        ['trocar', 'Escolher outra pasta de trabalho'],
+      ];
+      for (const [id, texto] of opcoes) {
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: texto });
+        b.addEventListener('click', () => {
+          acao = id;
+          el.dlg.close('ok');
+        });
+        lista.append(b);
+      }
+      corpo.append(lista);
+      return () => ({ valor: true });
+    },
+  });
+  if (acao === 'primeira') novoCerebro({ primeira: true });
+  else if (acao === 'existente') adicionarPasta();
+  else if (acao === 'trocar') escolherPasta();
 }
 
 // ---- Nota própria: escrever uma nota ou inserir arquivos .md no projeto e na pasta escolhidos
