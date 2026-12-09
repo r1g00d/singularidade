@@ -1,6 +1,6 @@
 // Monta dist/pwa/: o app instalável (PWA) para publicar numa página https (GitHub Pages).
 // Uso: npm run pwa. O arquivo único dist/singularidade.html continua sendo o app; aqui só entram manifesto, ícones e service worker.
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import path from 'node:path';
@@ -9,7 +9,10 @@ import { fileURLToPath } from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = path.join(raiz, 'dist', 'pwa');
 const html = await readFile(path.join(raiz, 'dist', 'singularidade.html'));
-await mkdir(pasta, { recursive: true });
+await mkdir(path.join(pasta, 'telas'), { recursive: true });
+// Capturas FHD (1920x1080) que o Chrome mostra na janela de instalação.
+const TELAS = [['mapa-3d.jpg', 'Mapa 3D: cada projeto é um buraco negro'], ['modo-2d.jpg', 'Modo 2D: vista de cima com todos os nomes'], ['lista-de-notas.jpg', 'Lista de notas, da mais recente para a mais antiga']];
+for (const [arq] of TELAS) await copyFile(path.join(raiz, 'docs', 'telas', arq), path.join(pasta, 'telas', arq));
 
 // ---- Ícone: o buraco negro da marca, desenhado ponto a ponto (sem biblioteca de imagem).
 const CRC = new Int32Array(256).map((_, n) => {
@@ -101,13 +104,14 @@ await writeFile(
     display: 'standalone',
     background_color: '#04030c',
     theme_color: '#04030c',
+    screenshots: TELAS.map(([arq, label]) => ({ src: 'telas/' + arq, sizes: '1920x1080', type: 'image/jpeg', form_factor: 'wide', label })),
     icons: [
       { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
       { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
     ],
   }),
 );
-const versao = createHash('sha1').update(html).digest('hex').slice(0, 10);
+const versao = createHash('sha1').update(html).update(await readFile(path.join(pasta, 'manifest.webmanifest'))).digest('hex').slice(0, 10);
 await writeFile(
   path.join(pasta, 'sw.js'),
   `// Guarda o app para abrir sem internet. A versão muda com o conteúdo, então cada publicação nova troca o cache sozinha.
