@@ -383,8 +383,10 @@ const textoEstado = () => {
     const quando = quandoExport ? ` Exportado em ${new Date(quandoExport).toLocaleDateString('pt-BR')}.` : ' Exemplo.';
     return `Somente leitura. ${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}.${quando}`;
   }
-  return `${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}, ${plural(grafo.cerebros.length, 'pasta', 'pastas')}. Atualizado às ${ultimaLeitura}.`;
+  const resumo = `${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}, ${plural(grafo.cerebros.length, 'pasta', 'pastas')}. Atualizado às ${ultimaLeitura}.`;
+  return cena.mapa ? `${MODO_2D} ${resumo}` : resumo;
 };
+const MODO_2D = 'Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.';
 
 // Registro de projetos: grava o primeiro (cada pasta já existente vira um projeto de mesmo nome) e entrega ao mapa os grupos.
 function montarProjetos() {
@@ -1625,12 +1627,23 @@ async function copiarTexto(botao, texto, rotulo, aoFalhar) {
   setTimeout(() => (botao.textContent = rotulo), 2500);
 }
 
-const INSTRUCOES_IA = `Você vai trabalhar na pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html).
-- Cada subpasta de primeiro nível é um cérebro no mapa; o usuário agrupa os cérebros em projetos (cada projeto é um buraco negro). Notas soltas na raiz viram o grupo "Novas notas".
-- Para registrar algo, crie ou edite arquivos .md dentro da subpasta do cérebro certo. Se criar uma pasta nova, o usuário escolhe o projeto dela na Singularidade; você não precisa fazer isso. Nunca altere as pastas originais que o usuário adicionou: elas só são copiadas para cá.
-- Use frontmatter com tipo, atualizado (AAAA-MM-DD) e tags. Ligue notas com [[Nome da nota]]; links entre projetos funcionam.
-- A nota principal de um projeto tem o mesmo nome da pasta (Projeto/Projeto.md): ela vira a estrela. Uma nota com a tag indice vira o buraco negro do projeto (a primeira de cada projeto).
-- Não apague notas, não coloque senhas, chaves ou dados pessoais. A Singularidade relê a pasta a cada 10 segundos e mostra o que você criar.`;
+const INSTRUCOES_IA = `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html). A página relê a pasta a cada 10 segundos e mostra o que você gravar.
+
+Como a pasta funciona:
+- Cada subpasta de primeiro nível é um cérebro no mapa. O usuário agrupa os cérebros em projetos; cada projeto é um buraco negro. Notas soltas na raiz formam o grupo "Novas notas".
+- A nota principal de um cérebro tem o nome da pasta (Pasta/Pasta.md) e vira a estrela. A primeira nota com a tag indice de um projeto vira o buraco negro dele.
+
+Em toda nota que você criar ou editar:
+- Grave só arquivos .md, dentro da subpasta do cérebro certo. Pode criar pasta nova: o usuário escolhe o projeto dela na Singularidade.
+- Comece com frontmatter: tipo, atualizado (AAAA-MM-DD) e tags.
+- Ligue notas com [[Nome da nota]]; links entre projetos funcionam. Toda nota nova precisa ligar a pelo menos uma nota que já existe, de preferência a nota principal do cérebro.
+
+Nunca:
+- apague ou mova notas sem me mostrar a lista e eu confirmar;
+- altere as pastas originais que adicionei (elas só são copiadas para cá) nem a pasta .cerebro;
+- grave senhas, chaves de API, tokens ou dados pessoais.
+
+Ao terminar, liste os arquivos criados ou alterados, um por linha.`;
 
 el.instrucoes.addEventListener('click', () => abrirAjuda());
 
@@ -1646,12 +1659,21 @@ function achados() {
 }
 
 function pedidoDeHigiene({ vazias, quebrados, soltas, lixo: pastas }) {
-  const linhas = ['Revise a pasta de trabalho da Singularidade. Antes de apagar ou mover, me mostre a lista e espere eu confirmar.', ''];
+  const linhas = [
+    'Revise a pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html) e resolva os itens abaixo.',
+    '',
+    'Como fazer:',
+    '1. Para cada item, proponha uma ação: apagar, mover, corrigir o link ou ligar a uma nota. Ainda não apague nem mova nada.',
+    '2. Mostre as ações, uma por linha, no formato "caminho: ação", e espere eu confirmar.',
+    '3. Depois da confirmação, aplique só o que eu aprovar e liste o que mudou.',
+    'Não toque nas pastas originais que adicionei nem na pasta .cerebro.',
+    '',
+  ];
   const bloco = (titulo, itens) => {
     if (!itens.length) return;
     linhas.push(`${titulo}:`, ...itens.map((i) => `- ${i}`), '');
   };
-  bloco('Notas vazias (apagar se ninguém usa)', vazias.map((n) => n.id));
+  bloco('Notas vazias (apagar se nenhuma nota liga para ela)', vazias.map((n) => n.id));
   bloco(
     'Links para notas que não existem (corrigir o link ou trocar por texto)',
     quebrados.map((n) => `${n.id}: ${n.quebrados.map((q) => `[[${q}]]`).join(', ')}`),
@@ -1964,7 +1986,7 @@ function alternarMapa2D() {
   const ligado = cena.mapa2D();
   el.mapa2d.textContent = ligado ? 'Modo 3D (M)' : 'Modo 2D (M)';
   $('#palco').setAttribute('aria-label', `${ligado ? 'Vista 2D' : 'Vista 3D'} das suas notas. Para navegar pelo teclado, use a busca (tecla /) ou a lista de notas (tecla L).`);
-  el.estado.textContent = ligado ? 'Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.' : textoEstado();
+  el.estado.textContent = textoEstado();
 }
 el.mapa2d.addEventListener('click', alternarMapa2D);
 

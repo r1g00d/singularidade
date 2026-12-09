@@ -327,9 +327,9 @@ export async function criarCerebro(trabalho, nome, usados) {
 }
 
 // ---- Editar e renomear (sempre dentro da pasta de trabalho; as origens nunca são tocadas)
-async function copiarPasta(de, para) {
+async function copiarArvore(de, para) {
   for await (const [nome, alca] of de.entries()) {
-    if (alca.kind === 'directory') await copiarPasta(alca, await para.getDirectoryHandle(nome, { create: true }));
+    if (alca.kind === 'directory') await copiarArvore(alca, await para.getDirectoryHandle(nome, { create: true }));
     else {
       const w = await (await para.getFileHandle(nome, { create: true })).createWritable();
       await w.write(await alca.getFile());
@@ -358,7 +358,7 @@ async function renomearEntrada(pai, nome, tipo, novoNome) {
   }
   const nova = await pegar(novoNome, true);
   try {
-    if (tipo === 'directory') await copiarPasta(alca, nova);
+    if (tipo === 'directory') await copiarArvore(alca, nova);
     else {
       const w = await nova.createWritable();
       await w.write(await alca.getFile());
@@ -427,6 +427,7 @@ export async function renomearEstado(trabalho, de, para) {
 
 // Reescreve [[links]] em todas as notas da pasta de trabalho. mapear(alvo) devolve o alvo novo ou null (não mexe).
 // troca: { de, para } quando a própria nota mudou de caminho. Devolve quantas notas foram regravadas.
+// Nota alterada no disco depois da última leitura (Obsidian, IA) fica como está: o link dela aparece na revisão.
 export async function reescreverLinks(trabalho, notas, mapear, troca) {
   let n = 0;
   for (const nota of notas) {
@@ -435,7 +436,12 @@ export async function reescreverLinks(trabalho, notas, mapear, troca) {
       return t === null ? m : `[[${t}${resto}]]`;
     });
     if (novo === nota.texto) continue;
-    const caminho = troca && nota.caminho === troca.de ? troca.para : nota.caminho;
+    const movida = troca && nota.caminho === troca.de;
+    const caminho = movida ? troca.para : nota.caminho;
+    if (!movida && nota.modificado !== undefined) {
+      const alca = await buscarArquivo(trabalho, caminho.split('/'));
+      if (!alca || (await alca.getFile()).lastModified !== nota.modificado) continue;
+    }
     await gravar(trabalho, caminho.split('/'), novo);
     n++;
   }
@@ -477,16 +483,6 @@ export async function moverNota(trabalho, caminho, pasta) {
 
 // Apagam só dentro da pasta de trabalho. Quem chama confirma antes.
 // Lixeira: excluir copia para .cerebro/lixeira/<id>/ (dados + meta.json) antes de apagar; dá para restaurar.
-async function copiarArvore(de, para) {
-  for await (const [nome, alca] of de.entries()) {
-    if (alca.kind === 'directory') await copiarArvore(alca, await para.getDirectoryHandle(nome, { create: true }));
-    else {
-      const w = await (await para.getFileHandle(nome, { create: true })).createWritable();
-      await w.write(await alca.getFile());
-      await w.close();
-    }
-  }
-}
 
 async function pastaLixeira(trabalho, criar) {
   try {
@@ -500,7 +496,17 @@ async function pastaLixeira(trabalho, criar) {
 async function guardarNaLixeira(trabalho, caminho, ehPasta, alca) {
   const lixeira = await pastaLixeira(trabalho, true);
   if (!lixeira) throw new Error('sem lixeira');
-  const id = String(Date.now());
+  let n = Date.now();
+  for (;;) {
+    try {
+      await lixeira.getDirectoryHandle(String(n));
+      n++;
+    } catch (erro) {
+      if (erro?.name !== 'NotFoundError') throw erro;
+      break;
+    }
+  }
+  const id = String(n);
   const dir = await lixeira.getDirectoryHandle(id, { create: true });
   try {
     if (ehPasta) await copiarArvore(alca, await dir.getDirectoryHandle('dados', { create: true }));

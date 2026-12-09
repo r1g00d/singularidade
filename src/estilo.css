@@ -141,7 +141,7 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .sis-item .ponto { flex: none; width: 10px; height: 10px; }
 .sis-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sis-n { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.sis-ir, .sis-liberar, .sis-x { font-family: var(--titulo); font-weight: 600; font-size: 11px; color: var(--ciano); background: none; border: 1px solid var(--ciano); padding: 6px 9px; cursor: pointer; }
+.sis-ir, .sis-liberar, .sis-x { font-family: var(--titulo); font-weight: 600; font-size: 11px; color: var(--ciano); background: none; border: 1px solid var(--ciano); border-radius: 3px; padding: 6px 9px; cursor: pointer; }
 .sis-ir:hover, .sis-liberar:hover { background: rgba(25, 240, 255, 0.14); }
 .sis-ir:disabled { color: var(--texto-2); border-color: rgba(169, 163, 217, 0.4); cursor: default; }
 .sis-x { color: var(--texto-2); border-color: rgba(169, 163, 217, 0.4); padding: 6px 9px; }
@@ -280,7 +280,7 @@ body.modo-tv:hover { cursor: default; }
 .vis-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (pointer: coarse) {
-  .botao-sec, .sis-ir, .sis-liberar, .sis-x, .menu button { padding-top: 10px; padding-bottom: 10px; }
+  .botao, .botao-sec, .sis-ir, .sis-liberar, .sis-x, .sis-add, .menu button, .menu-btn, .p-ligacoes button, .lista-higiene button, .notas-c-lista button { min-height: 44px; }
 }
 @media (max-width: 640px) {
   .legenda { display: none; }
