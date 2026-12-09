@@ -293,6 +293,8 @@ body.modo-tv:hover { cursor: default; }
 
 @media (pointer: coarse) {
   .botao, .botao-sec, .sis-ir, .sis-liberar, .sis-x, .sis-add, .menu button, .menu-btn, .p-ligacoes button, .lista-higiene button, .notas-c-lista button { min-height: 44px; }
+  .sis-ir, .sis-liberar, .sis-x, .ajuda-btn, .menu-btn, .botao-sec { min-width: 44px; }
+  .busca input { min-height: 44px; }
 }
 @media (max-width: 640px) {
   .legenda { display: none; }
