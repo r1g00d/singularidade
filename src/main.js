@@ -2103,6 +2103,50 @@ el.leve.addEventListener('click', () => {
   mostrarLeve();
 });
 
+// ---- Medidor de FPS (perto da assinatura) e aviso de tela lenta
+{
+  const medidor = $('#fps');
+  const aviso = $('#fps-aviso');
+  const textoAviso = $('#fps-texto');
+  const botaoLeve = $('#fps-leve');
+  let quadros = 0;
+  let t0 = performance.now();
+  let lentas = 0;
+  let rapidas = 0;
+  const contar = (agora) => {
+    quadros++;
+    if (agora - t0 >= 500) {
+      if (document.visibilityState === 'visible' && !tv && agora - t0 < 1500) {
+        const fps = Math.round((quadros * 1000) / (agora - t0));
+        medidor.textContent = `${fps} FPS`;
+        medidor.className = `fps ${fps >= 50 ? 'ok' : fps >= 30 ? 'medio' : 'baixo'}`;
+        lentas = fps < 30 ? lentas + 1 : 0;
+        rapidas = fps >= 40 ? rapidas + 1 : 0;
+        if (lentas >= 4) {
+          // 2 s seguidos abaixo de 30
+          botaoLeve.hidden = cena.leve;
+          textoAviso.textContent = cena.leve
+            ? `Tela lenta (${fps} FPS) mesmo no modo leve. Feche outras abas ou use Pausar movimento.`
+            : `Tela lenta (${fps} FPS). O modo leve melhora.`;
+          aviso.hidden = false;
+        } else if (rapidas >= 4) aviso.hidden = true;
+      } else {
+        lentas = rapidas = 0;
+      }
+      quadros = 0;
+      t0 = agora;
+    }
+    requestAnimationFrame(contar);
+  };
+  requestAnimationFrame(contar);
+  botaoLeve.addEventListener('click', () => {
+    cena.definirLeve(true);
+    mostrarLeve();
+    aviso.hidden = true;
+    lentas = 0;
+  });
+}
+
 // ---- Busca
 const MAX_RESULTADOS = 8;
 let sugestoes = []; // notas mostradas na lista embaixo do campo
@@ -2258,7 +2302,7 @@ el.legenda.replaceChildren(
 // Assinatura digitada, letra por letra (sem movimento se a pessoa pediu menos animação).
 {
   const alvo = $('#assinatura');
-  const texto = 'by r1g00d';
+  const texto = 'by r1g0d';
   if (cena.calmo) alvo.textContent = texto;
   else {
     let i = 0;
