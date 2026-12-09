@@ -350,6 +350,29 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
   const proj = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
 
+  // Busca acende constelações: as notas achadas ganham brilho e uma linha fina liga as mais relevantes, na ordem do resultado.
+  let constelacao = null;
+  let constelacaoNos = [];
+  function desenharConstelacao(ordem) {
+    if (constelacao) {
+      grupo.remove(constelacao);
+      constelacao.geometry.dispose();
+      constelacao.material.dispose();
+      constelacao = null;
+    }
+    constelacaoNos = (ordem ?? []).map((id) => porId.get(id)).filter(Boolean).slice(0, 12);
+    if (constelacaoNos.length < 2) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((constelacaoNos.length - 1) * 6), 3));
+    constelacao = new THREE.LineSegments(
+      geo,
+      new THREE.LineBasicMaterial({ color: 0xa8ecff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    constelacao.frustumCulled = false;
+    grupo.add(constelacao);
+    sujo = true;
+  }
+
   function descartar() {
     for (const filho of [...grupo.children]) {
       grupo.remove(filho);
@@ -362,6 +385,8 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     cerebroPorNome.clear();
     rotulosCer = [];
     nos = [];
+    constelacao = null; // já saiu do grupo acima; a busca refaz depois
+    constelacaoNos = [];
     porId.clear();
     aneis = [];
     linhas = null;
@@ -780,9 +805,12 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     conjunto = passando ? vizinhanca(passando) : busca ? busca : foco ? vizinhanca(foco) : null;
     for (const n of nos) {
       const apagado = conjunto && !conjunto.has(n.no.id);
-      n.malha.material.opacity = apagado ? 0.12 : 1;
-      if (n.malha.userData.nucleo) n.malha.userData.nucleo.material.opacity = apagado ? 0.12 : 1;
-      n.halo.material.opacity = apagado ? 0.05 : n.haloBase;
+      const emBusca = conjunto && conjunto === busca;
+      const opac = apagado ? (emBusca ? 0.04 : 0.12) : 1;
+      n.malha.material.opacity = opac;
+      if (n.malha.userData.nucleo) n.malha.userData.nucleo.material.opacity = opac;
+      n.haloAlvo = apagado ? 0.03 : emBusca ? Math.min(1, n.haloBase * 1.5 + 0.2) : n.haloBase;
+      n.halo.material.opacity = n.haloAlvo;
       n.destaque = Boolean(conjunto?.has(n.no.id));
       n.rotulo.classList.toggle('apagado', Boolean(apagado));
     }
@@ -1034,14 +1062,24 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       n.halo.position.copy(n.pos);
       const haloPulso = n.estrela && !calmo ? 1 + 0.2 * Math.sin(t * 2.2 + n.fase) : 1;
       const clarao = n.flash >= 0 ? Math.max(0, 1 - (t - n.flash) / 2.4) : 0;
-      if (clarao > 0) n.halo.material.opacity = Math.min(1, n.haloBase + clarao);
+      const base = n.haloAlvo ?? n.haloBase;
+      if (clarao > 0) n.halo.material.opacity = Math.min(1, base + clarao);
       else if (n.flash >= 0) {
         n.flash = -1;
-        n.halo.material.opacity = n.haloBase;
+        n.halo.material.opacity = base;
       }
       n.halo.scale.setScalar(Math.max(0.0001, n.tam * n.haloEsc * surgir * haloPulso * (1 + 4 * clarao * clarao)));
     }
     for (const a of aneis) a.anel.position.copy(a.pai.pos);
+
+    if (constelacao) {
+      const p = constelacao.geometry.attributes.position.array;
+      for (let i = 0; i < constelacaoNos.length - 1; i++) {
+        constelacaoNos[i].pos.toArray(p, i * 6);
+        constelacaoNos[i + 1].pos.toArray(p, i * 6 + 3);
+      }
+      constelacao.geometry.attributes.position.needsUpdate = true;
+    }
 
     if (linhas) {
       const pos = linhas.geometry.attributes.position.array;
@@ -1196,8 +1234,9 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       } catch {}
       aplicarLeve();
     },
-    buscar(ids) {
+    buscar(ids, ordem) {
       busca = ids;
+      desenharConstelacao(ids ? ordem : null);
       aplicarConjunto();
     },
   };

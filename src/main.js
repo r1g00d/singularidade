@@ -2181,7 +2181,7 @@ function buscar() {
   }
   achadas.sort((a, b) => a.p - b.p || grau(b.no) - grau(a.no));
   const nos = achadas.map((a) => a.no);
-  cena.buscar(new Set(nos.map((n) => n.id)));
+  cena.buscar(new Set(nos.map((n) => n.id)), nos.filter((n) => !n.virtual).map((n) => n.id));
   el.contagem.textContent = nos.length === 1 ? '1 nota' : `${nos.length} notas`;
   mostrarSugestoes(nos.filter((n) => !n.virtual).slice(0, MAX_RESULTADOS));
   return nos;
