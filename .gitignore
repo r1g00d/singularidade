@@ -3,3 +3,20 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Segredos e dados pessoais: nunca versionar
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+credentials*.json
+secrets*
+.claude/
+.cerebro/
+.vscode/
+.idea/
+coverage/
+.cache/
+*.local
+*.tsbuildinfo
