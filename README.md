@@ -25,12 +25,26 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 
 Você precisa do **Chrome ou Edge** (ou outro navegador baseado em Chromium), porque o app usa a API de pastas do navegador.
 
-1. Baixe o `singularidade.html` na [página de releases](../../releases) (ou gere o seu, veja abaixo).
-2. Crie uma pasta vazia para ser a **pasta de trabalho** e coloque o arquivo dentro dela.
-3. Abra o arquivo no navegador e escolha essa pasta quando ele pedir.
-4. Clique em **Adicionar pasta** para trazer suas notas e escolha o projeto delas.
+O repositório **não tem um `index.html` para abrir**: o app é o arquivo único `singularidade.html`. Baixe ele pronto na [página de releases](../../releases) ou gere o seu (veja "Gerar o arquivo você mesmo").
 
-Na próxima vez, o navegador lembra da pasta e basta um clique para liberar de novo.
+São três pastas diferentes, e é fácil confundir:
+
+| Pasta | O que é |
+| --- | --- |
+| **Repositório** | O código, que você clona só para gerar o arquivo. Não é onde ficam suas notas. |
+| **Pasta de trabalho** | Uma pasta **vazia, criada por você**, em qualquer lugar. É onde o app guarda as cópias das suas notas e o que ele grava (`.cerebro/`). Pode ficar fora do repositório. |
+| **Pastas de origem** | Onde suas notas estão hoje (um cofre do Obsidian, uma pasta de documentos). **Nunca são alteradas.** |
+
+Passo a passo:
+
+1. Crie a pasta de trabalho e coloque o `singularidade.html` dentro dela.
+2. Abra o arquivo no navegador e escolha a pasta de trabalho quando ele pedir.
+3. Clique em **Adicionar pasta** e escolha uma pasta de origem. O app **copia** os `.md` dela para uma subpasta da pasta de trabalho e pergunta de qual projeto ela faz parte.
+4. Repita o passo 3 para cada pasta de notas que quiser ver no mapa.
+
+Depois disso, o app relê a pasta de trabalho a cada 10 segundos. Se uma nota mudar na origem e você não a tiver editado na cópia, a cópia é atualizada. Se mudou dos dois lados, o app avisa que divergiu e não sobrescreve nada.
+
+Na próxima vez, o navegador lembra da pasta de trabalho e basta um clique para liberar de novo. Sem notas ainda? Use **Ver exemplo** na tela inicial.
 
 ### Atalhos
 
