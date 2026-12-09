@@ -193,6 +193,8 @@ const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 const hex = (cor) => `#${cor.toString(16).padStart(6, '0')}`;
 // Câmera da visão geral: um pouco de lado e de cima, olhando para o centro.
 const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTRO);
+// Câmera do mapa 2D: bem de cima, olhando reto para baixo.
+const posMapa = (d, saida) => saida.set(0, 1.05 * d, 0.01 * d).add(CENTRO);
 
 export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -993,6 +995,20 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     aoMudarCerebro?.(nome);
   }
 
+  // Mapa 2D: vista reta de cima, arrastar anda pelo mapa (sem girar) e todos os rótulos ficam à mostra.
+  let mapa = false;
+  function mapa2D(ligar = !mapa) {
+    mapa = ligar;
+    controles.minPolarAngle = 0;
+    controles.maxPolarAngle = mapa ? 0 : Math.PI;
+    controles.mouseButtons.LEFT = mapa ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controles.touches.ONE = mapa ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controles.autoRotate = false;
+    verTudo();
+    sujo = true;
+    return mapa;
+  }
+
   // Volta à visão geral e religa o giro automático depois de 6 s.
   function verTudo() {
     const tinhaFoco = Boolean(foco);
@@ -1006,7 +1022,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       dur: calmo ? 0.001 : 1.5,
       deCamera: camera.position.clone(),
       deAlvo: controles.target.clone(),
-      volta: { camera: posGeral(distAtual, new THREE.Vector3()), alvo: CENTRO.clone(), seg: null, relativo: false },
+      volta: { camera: (mapa ? posMapa : posGeral)(distAtual, new THREE.Vector3()), alvo: CENTRO.clone(), seg: null, relativo: false },
     };
     if (tinhaFoco) aplicarConjunto();
     giroDepois();
@@ -1147,6 +1163,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     }
 
     const emVoo = Boolean(voo);
+    if (mapa) controles.autoRotate = false;
     const mexeu = controles.update();
     singularidade.atualizar(t, dtAnim, camera);
     // Em pausa, só redesenha se algo mudou.
@@ -1190,7 +1207,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       const visivel =
         proj.z < 1 &&
         (n.nasce < 0 || tempo > n.nasce + 0.4) &&
-        (n.estrela || n.destaque || distancia < 90);
+        (n.estrela || n.destaque || mapa || distancia < 90);
       n.rotulo.classList.toggle('ver', visivel);
       if (!visivel) continue;
       const x = (proj.x * 0.5 + 0.5) * w;
@@ -1216,6 +1233,10 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     soltar,
     irPara,
     verTudo,
+    mapa2D,
+    get mapa() {
+      return mapa;
+    },
     get cerebroAtual() {
       return alvoCerebro?.nome ?? null;
     },

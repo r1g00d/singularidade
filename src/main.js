@@ -110,6 +110,8 @@ const el = {
   menuBtn: $('#menu-btn'),
   ajudaBarra: $('#ajuda-barra'),
   lixeira: $('#lixeira'),
+  mapa2d: $('#mapa-2d'),
+  listaNotas: $('#lista-notas'),
   exportar: $('#exportar'),
   baixar: $('#p-baixar'),
   demo: $('#demo'),
@@ -414,6 +416,7 @@ function aplicar(notas, relido = true) {
   el.estado.textContent = textoEstado();
   el.busca.disabled = false;
   el.higiene.hidden = leitura;
+  el.listaNotas.hidden = false;
   el.tv.hidden = false;
   if (el.busca.value) buscar();
   if (modoHigiene) preencherHigiene();
@@ -1122,14 +1125,15 @@ function preencherLista(ul, ids) {
 }
 
 // "(alterada há 3 dias)" para o painel; vazio quando a data é desconhecida.
-function idadeTexto(quando) {
+function idadeCurta(quando) {
   if (!quando) return '';
   const dias = Math.max(0, Math.floor((Date.now() - quando) / 86400000));
-  if (dias < 1) return ' (alterada hoje)';
-  if (dias < 31) return ` (alterada há ${plural(dias, 'dia', 'dias')})`;
-  if (dias < 365) return ` (alterada há ${plural(Math.floor(dias / 30), 'mês', 'meses')})`;
-  return ` (alterada há ${plural(Math.floor(dias / 365), 'ano', 'anos')})`;
+  if (dias < 1) return 'hoje';
+  if (dias < 31) return `há ${plural(dias, 'dia', 'dias')}`;
+  if (dias < 365) return `há ${plural(Math.floor(dias / 30), 'mês', 'meses')}`;
+  return `há ${plural(Math.floor(dias / 365), 'ano', 'anos')}`;
 }
+const idadeTexto = (quando) => (quando ? ` (alterada ${idadeCurta(quando)})` : '');
 
 function preencherPainel(no) {
   const editavel = !no.virtual && !semApi;
@@ -1940,6 +1944,50 @@ for (const alvo of [el.menu, el.menuBtn]) {
   });
 }
 
+// ---- Mapa 2D (tecla M) e lista de notas por data (tecla L)
+function alternarMapa2D() {
+  if (tv || !grafo) return;
+  if (lateralAberto()) fechar();
+  const ligado = cena.mapa2D();
+  el.mapa2d.textContent = ligado ? 'Mapa 3D (M)' : 'Mapa 2D (M)';
+  el.mapa2d.setAttribute('aria-pressed', String(ligado));
+  el.estado.textContent = ligado ? 'Mapa 2D: arraste para andar, role para aproximar. M volta ao 3D.' : textoEstado();
+}
+el.mapa2d.addEventListener('click', alternarMapa2D);
+
+async function abrirListaNotas() {
+  if (!grafo || tv) return;
+  const nos = grafo.nos.filter((n) => !n.virtual).sort((a, b) => (b.quando || 0) - (a.quando || 0));
+  let escolhida = null;
+  await perguntar({
+    titulo: 'Lista de notas',
+    texto: 'Da mais recente para a mais antiga. Clique para abrir.',
+    ok: 'Fechar',
+    semCancelar: true,
+    montar: (corpo) => {
+      const lista = document.createElement('ul');
+      lista.className = 'lista-lixeira lista-notas';
+      lista.append(
+        ...nos.map((n) => {
+          const li = document.createElement('li');
+          const b = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: n.nome, title: n.id });
+          b.addEventListener('click', () => {
+            escolhida = n.id;
+            el.dlg.close('ok');
+          });
+          const quando = Object.assign(document.createElement('small'), { textContent: `${n.cerebro}${n.quando ? `, ${idadeCurta(n.quando)}` : ''}` });
+          li.append(b, quando);
+          return li;
+        }),
+      );
+      corpo.append(lista);
+      return () => ({ valor: true });
+    },
+  });
+  if (escolhida) abrir(escolhida);
+}
+el.listaNotas.addEventListener('click', abrirListaNotas);
+
 // ---- Como funciona sempre à vista na barra
 el.ajudaBarra.addEventListener('click', () => abrirAjuda());
 
@@ -2267,7 +2315,11 @@ addEventListener('keydown', (e) => {
     return sairTV();
   }
   const digitando = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-  if (e.key === '/' && !digitando && !el.busca.disabled && !modalAberto()) {
+  if ((e.key === 'm' || e.key === 'M') && !digitando && !modalAberto() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    alternarMapa2D();
+  } else if ((e.key === 'l' || e.key === 'L') && !digitando && !modalAberto() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    abrirListaNotas();
+  } else if (e.key === '/' && !digitando && !el.busca.disabled && !modalAberto()) {
     e.preventDefault();
     el.busca.focus();
   } else if (e.key === 'Escape' && !digitando && !modalAberto()) {
