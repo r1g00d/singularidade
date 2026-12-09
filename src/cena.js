@@ -193,7 +193,7 @@ const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 const hex = (cor) => `#${cor.toString(16).padStart(6, '0')}`;
 // Câmera da visão geral: um pouco de lado e de cima, olhando para o centro.
 const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTRO);
-// Câmera do mapa 2D: bem de cima, olhando reto para baixo.
+// Câmera do modo 2D: bem de cima, olhando reto para baixo.
 const posMapa = (d, saida) => saida.set(0, 1.05 * d, 0.01 * d).add(CENTRO);
 
 export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
@@ -995,7 +995,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     aoMudarCerebro?.(nome);
   }
 
-  // Mapa 2D: vista reta de cima, arrastar anda pelo mapa (sem girar) e todos os rótulos ficam à mostra.
+  // Modo 2D: vista reta de cima, arrastar anda pelo mapa (sem girar) e todos os rótulos ficam à mostra.
   let mapa = false;
   function mapa2D(ligar = !mapa) {
     mapa = ligar;

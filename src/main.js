@@ -1944,14 +1944,14 @@ for (const alvo of [el.menu, el.menuBtn]) {
   });
 }
 
-// ---- Mapa 2D (tecla M) e lista de notas por data (tecla L)
+// ---- Modo 2D (tecla M) e lista de notas por data (tecla L)
 function alternarMapa2D() {
   if (tv || !grafo) return;
   if (lateralAberto()) fechar();
   const ligado = cena.mapa2D();
-  el.mapa2d.textContent = ligado ? 'Mapa 3D (M)' : 'Mapa 2D (M)';
+  el.mapa2d.textContent = ligado ? 'Modo 3D (M)' : 'Modo 2D (M)';
   el.mapa2d.setAttribute('aria-pressed', String(ligado));
-  el.estado.textContent = ligado ? 'Mapa 2D: arraste para andar, role para aproximar. M volta ao 3D.' : textoEstado();
+  el.estado.textContent = ligado ? 'Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.' : textoEstado();
 }
 el.mapa2d.addEventListener('click', alternarMapa2D);
 
