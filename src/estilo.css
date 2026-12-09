@@ -27,6 +27,18 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .hud { position: fixed; top: calc(max(20px, env(safe-area-inset-top)) + var(--faixa, 0px)); left: max(24px, env(safe-area-inset-left)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: min(420px, calc(100vw - 48px)); }
 .marca-linha { display: flex; align-items: center; gap: 10px; }
 .marca-icone { flex: none; width: 44px; height: 44px; filter: drop-shadow(0 0 8px rgba(255, 138, 31, 0.55)); }
+/* Buraco negro da marca: o brilho do disco dá a volta (um ponto quente passa por trás e pela frente) e o halo respira */
+.bn-quente { stroke-dasharray: 30 170; opacity: 0.95; }
+@media (prefers-reduced-motion: no-preference) {
+  .bn-atras { animation: bn-atras 6s linear infinite; }
+  .bn-frente { animation: bn-frente 6s linear infinite; }
+  .bn-halo { transform-box: fill-box; transform-origin: center; animation: bn-respira 4s ease-in-out infinite alternate; }
+  .bn-anel { animation: bn-anel 4s ease-in-out infinite alternate; }
+}
+@keyframes bn-atras { from { stroke-dashoffset: 30; } to { stroke-dashoffset: -200; } }
+@keyframes bn-frente { from { stroke-dashoffset: 130; } to { stroke-dashoffset: -100; } }
+@keyframes bn-respira { from { transform: scale(0.94); opacity: 0.75; } to { transform: scale(1); opacity: 1; } }
+@keyframes bn-anel { from { stroke: #ff9a2e; } to { stroke: #ffe2a8; } }
 /* Título espacial: texto com cor de estrela (branco quente para laranja) e um anel orbital com três estrelas (vermelha, amarela e azul) */
 .marca { position: relative; margin: 0; font-family: var(--titulo); font-weight: 600; font-size: 42px; line-height: 1; letter-spacing: 0.07em; color: transparent; background: linear-gradient(100deg, #ffffff 0%, #ffeac4 38%, #ffb547 68%, #ff6a2a 100%) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px rgba(255, 138, 31, 0.4)); }
 @media (prefers-reduced-motion: no-preference) { .marca { animation: brilho-titulo 9s ease-in-out infinite alternate; } }
