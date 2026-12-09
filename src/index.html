@@ -24,7 +24,7 @@
 <header class="hud">
   <div class="marca-linha">
     <svg class="marca-icone" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="mh"><stop offset=".5" stop-color="#ff8a1f" stop-opacity=".9"/><stop offset=".75" stop-color="#ff5a1a" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient><linearGradient id="md" x1="0" x2="1"><stop offset="0" stop-color="#ff6a1a"/><stop offset=".5" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff6a1a"/></linearGradient></defs><circle cx="32" cy="32" r="31" fill="url(#mh)"/><circle cx="32" cy="32" r="15" fill="#05030f" stroke="#ffb547" stroke-width="1.6"/><ellipse cx="32" cy="34" rx="29" ry="7" fill="none" stroke="url(#md)" stroke-width="3.6"/></svg>
-    <h1 class="marca" data-texto="Singularidade">Singularidade</h1>
+    <h1 class="marca">Singularidade<span class="orbita orbita-titulo" aria-hidden="true" style="--incl:-4deg;--achata:0.3;--volta:16s"><span class="braco" style="animation-delay:0s"><span class="est-o" style="animation-delay:0s"></span></span><span class="braco" style="animation-delay:-5.3s"><span class="est-o" style="animation-delay:-5.3s"></span></span><span class="braco" style="animation-delay:-10.6s"><span class="est-o" style="animation-delay:-10.6s"></span></span></span></h1>
   </div>
   <p class="assinatura" aria-label="by r1g00d"><span id="assinatura" aria-hidden="true"></span></p>
   <p id="estado" class="estado" aria-live="polite">Aguardando a pasta de trabalho…</p>
@@ -33,18 +33,6 @@
     <input id="busca" type="search" placeholder="Buscar nota…   /" autocomplete="off" spellcheck="false" disabled role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultados">
     <span id="contagem" class="contagem" aria-live="polite"></span>
     <ul id="resultados" class="resultados" role="listbox" aria-label="Notas parecidas" hidden></ul>
-  </div>
-  <div class="acoes">
-    <button id="adicionar" type="button" class="botao-sec" hidden>Adicionar pasta</button>
-    <button id="novo-cerebro" type="button" class="botao-sec" hidden>Novo cérebro</button>
-    <button id="nova-nota" type="button" class="botao-sec" hidden>Nova nota</button>
-    <button id="inserir-md" type="button" class="botao-sec" hidden>Inserir .md</button>
-    <button id="reler" type="button" class="botao-sec" hidden>Reler agora</button>
-    <button id="higiene" type="button" class="botao-sec" hidden>Higiene</button>
-    <button id="instrucoes" type="button" class="botao-sec" hidden>Como funciona</button>
-    <button id="pausar" type="button" class="botao-sec" aria-pressed="false">Pausar movimento</button>
-    <button id="leve" type="button" class="botao-sec">Modo leve</button>
-    <button id="tv" type="button" class="botao-sec" hidden>Modo TV</button>
   </div>
   <section id="notas-c" class="notas-c" aria-labelledby="notas-c-titulo" hidden>
     <div class="notas-c-topo">
@@ -57,7 +45,7 @@
 
 <ul id="legenda" class="legenda" aria-label="Legenda"></ul>
 <aside id="sistemas" class="sistemas" aria-labelledby="sis-titulo" hidden>
-  <h2 id="sis-titulo">Sistemas</h2>
+  <h2 id="sis-titulo">Projetos e pastas</h2>
   <ul id="sis-lista" class="sis-lista"></ul>
   <p id="sis-vazio" class="sis-vazio" hidden>Nenhuma pasta ainda.</p>
   <button id="sis-add" type="button" class="sis-add">+ Adicionar pasta</button>
@@ -67,7 +55,28 @@
   <p id="tv-rotulo" class="tv-rotulo" aria-live="polite"></p>
   <button id="tv-sair" type="button" class="botao-sec">Sair do modo TV (Esc)</button>
 </div>
-<footer class="credito">Feito por Joao V. Rigo</footer>
+<nav class="barra" aria-label="Barra de tarefas">
+  <button id="menu-btn" type="button" class="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="15" fill="#05030f" stroke="#ffb547" stroke-width="3"/><ellipse cx="32" cy="34" rx="29" ry="7" fill="none" stroke="#ff8a1f" stroke-width="5"/></svg>
+    Menu
+  </button>
+  <button id="ajuda-barra" type="button" class="menu-btn ajuda-btn" aria-label="Como funciona">?<span> Como funciona</span></button>
+  <p class="credito">Feito por Joao V. Rigo</p>
+</nav>
+<div id="menu" class="menu" role="menu" aria-label="Opções" hidden>
+  <button role="menuitem" id="adicionar" type="button" class="botao-sec" hidden>Adicionar pasta existente</button>
+  <button role="menuitem" id="novo-cerebro" type="button" class="botao-sec" hidden>Criar pasta nova</button>
+  <button role="menuitem" id="nova-nota" type="button" class="botao-sec" hidden>Nova nota</button>
+  <button role="menuitem" id="inserir-md" type="button" class="botao-sec" hidden>Inserir .md</button>
+  <button role="menuitem" id="reler" type="button" class="botao-sec" hidden>Reler agora</button>
+  <button role="menuitem" id="higiene" type="button" class="botao-sec" hidden>Revisar notas</button>
+  <button role="menuitem" id="lixeira" type="button" class="botao-sec" hidden>Lixeira</button>
+  <button role="menuitem" id="exportar" type="button" class="botao-sec" hidden>Exportar para compartilhar</button>
+  <button role="menuitem" id="instrucoes" type="button" class="botao-sec" hidden>Como funciona</button>
+  <button role="menuitem" id="pausar" type="button" class="botao-sec" aria-pressed="false">Pausar movimento</button>
+  <button role="menuitem" id="leve" type="button" class="botao-sec">Modo leve</button>
+  <button role="menuitem" id="tv" type="button" class="botao-sec" hidden>Modo TV</button>
+</div>
 
 <aside id="painel" class="painel" aria-hidden="true" aria-labelledby="p-titulo">
   <div class="painel-topo">
@@ -81,6 +90,7 @@
       <button id="p-renomear" type="button" class="botao-sec" hidden>Renomear</button>
       <button id="p-mover" type="button" class="botao-sec" hidden>Mover</button>
       <button id="p-centro" type="button" class="botao-sec" hidden>Centro do projeto</button>
+      <button id="p-baixar" type="button" class="botao-sec" hidden>Baixar .md</button>
       <button id="p-excluir" type="button" class="botao-sec perigo" hidden>Excluir</button>
       <button id="fechar" type="button" class="botao-sec">Fechar</button>
     </div>
@@ -119,12 +129,13 @@
   </form>
 </dialog>
 
-<div id="portao" class="portao">
+<div id="portao" class="portao leve">
   <div class="portao-caixa">
     <h2 id="portao-titulo">Pasta de trabalho</h2>
-    <p id="portao-texto">Escolha a pasta onde este arquivo (singularidade.html) está. A Singularidade grava nela as cópias das suas notas, e uma IA pode ler e criar notas lá. As pastas originais nunca são alteradas.</p>
+    <p id="portao-texto"></p>
     <button id="escolher" type="button" class="botao">Escolher a pasta de trabalho</button>
     <button id="liberar" type="button" class="botao" hidden>Liberar a pasta</button>
+    <button id="demo" type="button" class="botao-sec">Ver exemplo</button>
     <label class="botao-sec alternativa">Abrir sem atualização automática<input id="alternativa" type="file" webkitdirectory multiple hidden></label>
     <p id="portao-erro" class="portao-erro" role="alert"></p>
   </div>

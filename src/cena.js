@@ -27,6 +27,16 @@ const COR = {
   ambar: 0xffb547,
   violeta: 0x7b5cff,
 };
+// Três tipos de estrela, como no céu de verdade: gigante vermelha (a maior, mais fria), amarela (como o Sol) e azul (pequena, quente e muito brilhante).
+export const TIPOS_ESTRELA = {
+  vermelha: { cor: 0xff4a28, nucleo: [1, 0.5, 0.3], nucleoBrilho: 2, brilho: 1.7, halo: 0.5, haloEsc: 5.6 },
+  amarela: { cor: 0xffd05a, nucleo: [1, 0.96, 0.75], nucleoBrilho: 2.2, brilho: 2.2, halo: 0.55, haloEsc: 4.6 },
+  azul: { cor: 0x6f9bff, nucleo: [0.7, 0.85, 1], nucleoBrilho: 1.15, brilho: 1.35, halo: 0.72, haloEsc: 6 },
+};
+// Tempo como temperatura: nota mexida nos últimos 20 dias fica quente; depois esfria aos poucos e, com uns 120 dias parada, fica escura e avinhada.
+const DIA = 86400000;
+const VINHO = new THREE.Color(0x5a1d2e);
+const frioDe = (no) => (no.quando > 0 ? limitar((Date.now() - no.quando) / DIA - 20, 0, 100) / 100 : 0);
 export const COR_REGIAO = {
   projetos: 0x19f0ff,
   diario: 0x9b7dff,
@@ -184,7 +194,7 @@ const hex = (cor) => `#${cor.toString(16).padStart(6, '0')}`;
 // Câmera da visão geral: um pouco de lado e de cima, olhando para o centro.
 const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTRO);
 
-export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro }) {
+export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Modo leve (lembrado entre visitas): menos pixels, sem bloom, sem desfoque, metade das partículas.
   let leve = false;
@@ -464,6 +474,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
         pos: centro.clone().setY(centro.y + DISCO_FORA * 1.15), // rótulo acima do disco
       };
       proj.rotulo.classList.add('projeto');
+      proj.rotulo.append(criarOrbita(2, -9, 0.38, 13), criarOrbita(1, 11, 0.3, 9)); // estrelas girando em volta do nome
       rotulosCer.push(proj);
       projetosCena.push(proj);
       // Para a câmera voar até o buraco do projeto (mesmo mecanismo de irPara).
@@ -508,6 +519,25 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     });
   }
 
+  // Estrelinhas decorativas (só CSS) que giram em elipse em volta do nome do projeto.
+  function criarOrbita(qtd, graus, achatar, segundos) {
+    const orbita = document.createElement('span');
+    orbita.className = 'orbita';
+    orbita.style.setProperty('--incl', graus + 'deg');
+    orbita.style.setProperty('--achata', achatar);
+    orbita.style.setProperty('--volta', segundos + 's');
+    for (let i = 0; i < qtd; i++) {
+      const braco = document.createElement('span');
+      braco.className = 'braco';
+      const estrela = document.createElement('span');
+      estrela.className = 'est-o';
+      braco.style.animationDelay = estrela.style.animationDelay = (-segundos * i) / qtd + 's';
+      braco.append(estrela);
+      orbita.append(braco);
+    }
+    return orbita;
+  }
+
   function criarRotuloCerebro(texto, cor) {
     const rotulo = document.createElement('div');
     rotulo.className = 'rotulo cerebro';
@@ -517,24 +547,37 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     return rotulo;
   }
 
+  // Tipo de cada estrela pela posição entre as mais ligadas: o terço de cima é vermelha (maior), o do meio amarela, o de baixo azul (menor).
+  let tipoPorId = new Map();
+  function classificarEstrelas(sistemas) {
+    tipoPorId = new Map();
+    const reais = sistemas.filter((s) => !s.estrela.virtual).sort((a, b) => grau(b.estrela) - grau(a.estrela));
+    reais.forEach((s, i) => tipoPorId.set(s.estrela.id, reais.length === 1 ? 'amarela' : ['vermelha', 'amarela', 'azul'][Math.floor((i * 3) / reais.length)]));
+  }
+  const TAMANHO_ESTRELA = {
+    vermelha: (g) => 9 + Math.min(3, Math.sqrt(g) * 0.35),
+    amarela: (g) => 5.4 + Math.min(1.3, Math.sqrt(g) * 0.3),
+    azul: (g) => 3.2 + Math.min(0.9, Math.sqrt(g) * 0.3),
+  };
+
   function criarNo(no, estrela, sistema) {
-    const indice = no.tags.includes('indice');
     const g = grau(no);
-    const tam = estrela
-      ? no.virtual
-        ? 3.6
-        : Math.min(10, 4.2 + Math.sqrt(g) * 0.9) * (indice ? 1.3 : 1)
-      : Math.min(2.6, 0.9 + Math.sqrt(g) * 0.35);
-    const cor = new THREE.Color(
-      estrela ? (no.virtual ? COR.violeta : indice ? COR.magenta : COR.ambar) : COR_REGIAO[sistema.regiao],
-    );
+    const tipo = estrela ? (tipoPorId.get(no.id) ?? 'azul') : null;
+    const tam = estrela ? (no.virtual ? 3.2 : TAMANHO_ESTRELA[tipo](g)) : Math.min(2.6, 0.9 + Math.sqrt(g) * 0.35);
+    const T = estrela ? TIPOS_ESTRELA[tipo] : null;
+    const frio = frioDe(no);
+    const cor = new THREE.Color(estrela ? T.cor : COR_REGIAO[sistema.regiao]).lerp(VINHO, frio * 0.75);
     const material = estrela
-      ? new THREE.MeshBasicMaterial({
-          color: cor.clone().multiplyScalar(no.virtual ? 1.5 : 2.2),
-          transparent: true,
-        })
-      : materialPlaneta(cor.clone().multiplyScalar(1.2));
+      ? new THREE.MeshBasicMaterial({ color: cor.clone().multiplyScalar(T.brilho * (1 - 0.55 * frio)), transparent: true })
+      : materialPlaneta(cor.clone().multiplyScalar(1.2 * (1 - 0.45 * frio)));
     const malha = new THREE.Mesh(geoEsfera, material);
+    if (estrela) {
+      // Núcleo mais claro por dentro, como o centro quente de uma estrela.
+      const nucleo = new THREE.Mesh(geoEsfera, new THREE.MeshBasicMaterial({ color: new THREE.Color(...T.nucleo).lerp(VINHO, frio * 0.75).multiplyScalar(T.nucleoBrilho * (1 - 0.55 * frio)), transparent: true }));
+      nucleo.scale.setScalar(0.55);
+      malha.add(nucleo);
+      malha.userData.nucleo = nucleo;
+    }
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: brilho,
@@ -542,7 +585,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        opacity: estrela ? 0.55 : 0.3,
+        opacity: (estrela ? T.halo : 0.3) * (1 - 0.6 * frio),
       }),
     );
     grupo.add(malha, halo);
@@ -557,7 +600,11 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       malha,
       halo,
       rotulo,
-      haloBase: estrela ? 0.55 : 0.3,
+      haloBase: (estrela ? T.halo : 0.3) * (1 - 0.6 * frio),
+      frio,
+      flash: -1,
+      haloEsc: estrela ? T.haloEsc : 2.4,
+      tipo,
       pos: new THREE.Vector3(),
       base: new THREE.Vector3(),
       cerebroObj: cerebroPorNome.get(sistema.cerebro) ?? null,
@@ -576,9 +623,11 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
   function montar(grafo) {
     const focoId = foco?.no.id;
     const alvoNome = alvoCerebro?.nome;
+    const jaExistiam = primeiraMontagem ? null : new Set(porId.keys());
     descartar();
     criarCerebros(grafo.cerebros ?? [], grafo.projetos);
     posicionar(grafo.sistemas);
+    classificarEstrelas(grafo.sistemas);
     const agora = tempo;
     let ordem = 0;
     const planetasParaDepois = [];
@@ -639,6 +688,9 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       grupo.add(anel);
       aneis.push({ anel, pai: e, filho: pl, base: 0.07 });
     }
+
+    // Nota que apareceu agora (não estava no mapa antes) nasce com um clarão de supernova.
+    if (jaExistiam && !calmo) for (const n of nos) if (!jaExistiam.has(n.no.id)) n.flash = tempo;
 
     ligacoes = grafo.links.map(({ a, b }) => [porId.get(a), porId.get(b)]).filter(([a, b]) => a && b);
     const geoLinhas = new THREE.BufferGeometry();
@@ -729,6 +781,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
     for (const n of nos) {
       const apagado = conjunto && !conjunto.has(n.no.id);
       n.malha.material.opacity = apagado ? 0.12 : 1;
+      if (n.malha.userData.nucleo) n.malha.userData.nucleo.material.opacity = apagado ? 0.12 : 1;
       n.halo.material.opacity = apagado ? 0.05 : n.haloBase;
       n.destaque = Boolean(conjunto?.has(n.no.id));
       n.rotulo.classList.toggle('apagado', Boolean(apagado));
@@ -980,7 +1033,13 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       n.malha.scale.setScalar(Math.max(0.0001, n.tam * surgir * pulsar));
       n.halo.position.copy(n.pos);
       const haloPulso = n.estrela && !calmo ? 1 + 0.2 * Math.sin(t * 2.2 + n.fase) : 1;
-      n.halo.scale.setScalar(Math.max(0.0001, n.tam * (n.estrela ? 5 : 2.4) * surgir * haloPulso));
+      const clarao = n.flash >= 0 ? Math.max(0, 1 - (t - n.flash) / 2.4) : 0;
+      if (clarao > 0) n.halo.material.opacity = Math.min(1, n.haloBase + clarao);
+      else if (n.flash >= 0) {
+        n.flash = -1;
+        n.halo.material.opacity = n.haloBase;
+      }
+      n.halo.scale.setScalar(Math.max(0.0001, n.tam * n.haloEsc * surgir * haloPulso * (1 + 4 * clarao * clarao)));
     }
     for (const a of aneis) a.anel.position.copy(a.pai.pos);
 
@@ -1055,7 +1114,30 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       atualizarRotulos();
       sujo = false;
     }
+    medirFps();
     requestAnimationFrame(quadro);
+  }
+
+  // Se a tela ficar lenta nos primeiros segundos, liga o modo leve sozinho (sem gravar; a escolha manual vence).
+  let amostra = null;
+  let medido = false;
+  function medirFps() {
+    if (medido) return;
+    const agora = performance.now();
+    if (document.visibilityState !== 'visible' || pausado || !nos.length || tempo < 2) {
+      amostra = null;
+      return;
+    }
+    if (!amostra) amostra = { t0: agora, n: 0 };
+    else if (++amostra.n >= 30 && agora - amostra.t0 > 3000) {
+      medido = true;
+      const fps = (amostra.n * 1000) / (agora - amostra.t0);
+      if (fps < 22 && !leve) {
+        leve = true;
+        aplicarLeve();
+        aoLeveAutomatico?.(Math.round(fps));
+      }
+    }
   }
 
   function atualizarRotulos() {
@@ -1107,6 +1189,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       return leve;
     },
     definirLeve(sim) {
+      medido = true;
       leve = sim;
       try {
         localStorage.setItem('cerebro-leve', sim ? '1' : '0');

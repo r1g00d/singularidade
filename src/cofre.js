@@ -32,6 +32,7 @@ export async function lerTrabalho(pasta, cache) {
   const lixo = [];
   const vistos = new Set();
   let mudou = false;
+  const estado = await lerEstado(pasta);
   for await (const { caminho, alca } of arquivosMd(pasta, lixo)) {
     const arquivo = await alca.getFile();
     if (arquivo.size > MAX_BYTES) continue;
@@ -41,7 +42,11 @@ export async function lerTrabalho(pasta, cache) {
       notas.push(antigo);
       continue;
     }
-    const nota = { caminho, texto: await arquivo.text(), modificado: arquivo.lastModified, tamanho: arquivo.size };
+    // "quando": a data da nota para esfriar no mapa. Se é cópia ainda não editada aqui, vale a data do original.
+    const [sub, ...resto] = caminho.split('/');
+    const cop = estado[sub]?.[resto.join('/')];
+    const quando = (cop && assinatura(arquivo) === cop.r && Number(String(cop.o).split(':')[0])) || arquivo.lastModified;
+    const nota = { caminho, texto: await arquivo.text(), modificado: arquivo.lastModified, quando, tamanho: arquivo.size };
     cache.set(caminho, nota);
     notas.push(nota);
     mudou = true;
@@ -471,15 +476,104 @@ export async function moverNota(trabalho, caminho, pasta) {
 }
 
 // Apagam só dentro da pasta de trabalho. Quem chama confirma antes.
+// Lixeira: excluir copia para .cerebro/lixeira/<id>/ (dados + meta.json) antes de apagar; dá para restaurar.
+async function copiarArvore(de, para) {
+  for await (const [nome, alca] of de.entries()) {
+    if (alca.kind === 'directory') await copiarArvore(alca, await para.getDirectoryHandle(nome, { create: true }));
+    else {
+      const w = await (await para.getFileHandle(nome, { create: true })).createWritable();
+      await w.write(await alca.getFile());
+      await w.close();
+    }
+  }
+}
+
+async function pastaLixeira(trabalho, criar) {
+  try {
+    const c = await trabalho.getDirectoryHandle('.cerebro', { create: criar });
+    return await c.getDirectoryHandle('lixeira', { create: criar });
+  } catch {
+    return null;
+  }
+}
+
+async function guardarNaLixeira(trabalho, caminho, ehPasta, alca) {
+  const lixeira = await pastaLixeira(trabalho, true);
+  if (!lixeira) throw new Error('sem lixeira');
+  const id = String(Date.now());
+  const dir = await lixeira.getDirectoryHandle(id, { create: true });
+  try {
+    if (ehPasta) await copiarArvore(alca, await dir.getDirectoryHandle('dados', { create: true }));
+    else {
+      const w = await (await (await dir.getDirectoryHandle('dados', { create: true })).getFileHandle('nota.md', { create: true })).createWritable();
+      await w.write(await alca.getFile());
+      await w.close();
+    }
+    const m = await (await dir.getFileHandle('meta.json', { create: true })).createWritable();
+    await m.write(JSON.stringify({ caminho, pasta: ehPasta, quando: new Date().toISOString() }));
+    await m.close();
+  } catch (erro) {
+    await lixeira.removeEntry(id, { recursive: true }).catch(() => {});
+    throw erro;
+  }
+}
+
 export async function apagarNota(trabalho, caminho) {
   const segs = caminho.split('/');
   if (!segs.every(segmentoOk)) throw new Error('caminho inválido');
   let pai = trabalho;
   for (const s of segs.slice(0, -1)) pai = await pai.getDirectoryHandle(s);
+  await guardarNaLixeira(trabalho, caminho, false, await pai.getFileHandle(segs.at(-1)));
   await pai.removeEntry(segs.at(-1));
 }
 
 export async function apagarPasta(trabalho, nome) {
   if (!segmentoOk(nome) || RESERVADOS.includes(nome.toLowerCase())) throw new Error('pasta inválida');
+  await guardarNaLixeira(trabalho, nome, true, await trabalho.getDirectoryHandle(nome));
   await trabalho.removeEntry(nome, { recursive: true });
+}
+
+// Itens da lixeira, do mais novo para o mais antigo.
+export async function listarLixeira(trabalho) {
+  const lixeira = await pastaLixeira(trabalho, false);
+  const itens = [];
+  if (!lixeira) return itens;
+  for await (const [id, dir] of lixeira.entries()) {
+    if (dir.kind !== 'directory') continue;
+    try {
+      const meta = JSON.parse(await (await (await dir.getFileHandle('meta.json')).getFile()).text());
+      if (typeof meta.caminho === 'string') itens.push({ id, caminho: meta.caminho, pasta: Boolean(meta.pasta), quando: meta.quando });
+    } catch {
+      // item incompleto: ignora
+    }
+  }
+  return itens.sort((a, b) => Number(b.id) - Number(a.id));
+}
+
+export async function restaurarDaLixeira(trabalho, id) {
+  const lixeira = await pastaLixeira(trabalho, false);
+  if (!lixeira || !segmentoOk(id)) throw erroCodigo('sumiu');
+  const dir = await lixeira.getDirectoryHandle(id);
+  const meta = JSON.parse(await (await (await dir.getFileHandle('meta.json')).getFile()).text());
+  const segs = String(meta.caminho).split('/');
+  if (!segs.every(segmentoOk) || (meta.pasta && RESERVADOS.includes(segs[0].toLowerCase()))) throw new Error('caminho inválido');
+  const dados = await dir.getDirectoryHandle('dados');
+  if (meta.pasta) {
+    await nomeLivre(trabalho, segs[0], '');
+    await copiarArvore(dados, await trabalho.getDirectoryHandle(segs[0], { create: true }));
+  } else {
+    let pai = trabalho;
+    for (const s of segs.slice(0, -1)) pai = await pai.getDirectoryHandle(s, { create: true });
+    await nomeLivre(pai, segs.at(-1), '');
+    const w = await (await pai.getFileHandle(segs.at(-1), { create: true })).createWritable();
+    await w.write(await (await dados.getFileHandle('nota.md')).getFile());
+    await w.close();
+  }
+  await lixeira.removeEntry(id, { recursive: true });
+  return meta.caminho;
+}
+
+export async function esvaziarLixeira(trabalho) {
+  const c = await trabalho.getDirectoryHandle('.cerebro').catch(() => null);
+  if (c) await c.removeEntry('lixeira', { recursive: true }).catch(() => {});
 }

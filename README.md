@@ -11,10 +11,13 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 - Ler suas notas, seguir os links e achar qualquer uma pela busca (a tecla `/` abre o campo).
 - Organizar em **projetos**: arraste uma pasta de um projeto para outro, ou use o botão Mover.
 - **Escrever notas**, inserir arquivos `.md`, criar pastas novas, **renomear** projeto, pasta e nota (os links são ajustados) e **editar** o texto sem sair do mapa.
-- Escolher qual nota é o **centro** de cada projeto e **excluir** nota, pasta ou projeto (sempre com confirmação; excluir projeto não apaga as pastas).
+- Escolher qual nota é o **centro** de cada projeto e **excluir** nota, pasta ou projeto (sempre com confirmação; nota e pasta vão para a **Lixeira** e dá para restaurar; excluir projeto não apaga as pastas).
 - Adicionar pastas de qualquer lugar do computador: elas são **copiadas** para a sua pasta de trabalho e o original nunca é alterado.
 - Deixar uma IA criar notas na pasta de trabalho: em até 10 segundos elas aparecem no mapa.
-- Um botão de higiene que aponta notas vazias, links quebrados e notas soltas.
+- **Revisar notas**: aponta notas vazias, links quebrados e notas soltas.
+- **Ver exemplo** na tela inicial, para conhecer o mapa sem ter notas.
+- **Exportar para compartilhar**: gera um arquivo só de leitura com as pastas que você marcar. Quem abrir vê o mapa e baixa cada nota em `.md`, sem editar. Publicado num site (GitHub Pages, Netlify), vira link; para exigir login, ponha o site atrás de senha ou acesso por e-mail (por exemplo Cloudflare Access).
+- **Modo leve automático** quando a tela fica lenta.
 - **Modo TV**: a câmera passa sozinha de projeto em projeto e de pasta em pasta, com a tela limpa (`Esc` sai).
 
 ## Como usar
@@ -65,7 +68,7 @@ O código está em `src/`: `main.js` cuida da tela, `cena.js` da cena 3D, `singu
 
 - Só Chromium. No Firefox e no Safari dá para abrir uma pasta uma vez, sem atualização automática e sem as funções de gravar.
 - Notas acima de 2 MB são ignoradas.
-- Editar uma nota troca o arquivo inteiro; se ele mudou no disco enquanto você editava, o app não salva e avisa.
+- Editar uma nota troca o arquivo inteiro; se ele mudou no disco enquanto você editava, o app avisa e deixa você escolher sobrescrever. `Ctrl+S` salva e `Esc` cancela a edição.
 
 ## Créditos
 

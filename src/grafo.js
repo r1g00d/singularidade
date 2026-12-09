@@ -79,6 +79,7 @@ export function montarGrafo(notas, centros = new Set()) {
       tags,
       corpo,
       busca: semAcento(`${nome} ${n.caminho} ${corpo}`),
+      quando: n.quando ?? n.modificado ?? 0, // data da nota (0 = desconhecida)
       saem: new Set(),
       entram: new Set(),
       quebrados: [],
