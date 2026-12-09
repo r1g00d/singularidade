@@ -2120,7 +2120,11 @@ el.ajudaBarra.addEventListener('click', () => abrirAjuda());
 document.getElementById('portao-ajuda').addEventListener('click', () => abrirAjuda());
 
 // ---- Exemplo (sem pasta) e baixar uma nota
-el.demo.addEventListener('click', () => iniciarLeitura({ ...DEMO, quando: null }));
+el.demo.addEventListener('click', () => {
+  iniciarLeitura({ ...DEMO, quando: null });
+  document.getElementById('demo-aviso').hidden = false; // só no exemplo aberto pela tela inicial: dá o caminho de volta às opções
+});
+document.getElementById('demo-voltar').addEventListener('click', () => location.reload());
 
 function baixarArquivo(nome, texto, tipo) {
   const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
