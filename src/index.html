@@ -11,7 +11,7 @@
 <style>/*CSS*/</style>
 </head>
 <body>
-<canvas id="palco" role="img" aria-label="Mapa 3D das suas notas"></canvas>
+<canvas id="palco" role="img" aria-label="Vista 3D das suas notas. Para navegar pelo teclado, use a busca (tecla /) ou a lista de notas (tecla L)."></canvas>
 <div id="rotulos" aria-hidden="true"></div>
 
 <div id="faixa" class="faixa" role="group" aria-labelledby="faixa-texto" hidden>
@@ -34,7 +34,7 @@
   <p id="estado" class="estado" aria-live="polite">Aguardando a pasta de trabalho…</p>
   <div class="busca">
     <label for="busca" class="vis-oculto">Buscar nota</label>
-    <input id="busca" type="search" placeholder="Buscar nota…   /" autocomplete="off" spellcheck="false" disabled role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultados">
+    <input id="busca" type="search" placeholder="Buscar nota (tecla /)" autocomplete="off" spellcheck="false" disabled role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultados">
     <span id="contagem" class="contagem" aria-live="polite"></span>
     <ul id="resultados" class="resultados" role="listbox" aria-label="Notas parecidas" hidden></ul>
   </div>
@@ -74,12 +74,12 @@
   <button role="menuitem" id="inserir-md" type="button" class="botao-sec" hidden>Inserir .md</button>
   <button role="menuitem" id="reler" type="button" class="botao-sec" hidden>Reler agora</button>
   <button role="menuitem" id="higiene" type="button" class="botao-sec" hidden>Revisar notas</button>
-  <button role="menuitem" id="mapa-2d" type="button" class="botao-sec" aria-pressed="false">Modo 2D (M)</button>
+  <button role="menuitem" id="mapa-2d" type="button" class="botao-sec">Modo 2D (M)</button>
   <button role="menuitem" id="lista-notas" type="button" class="botao-sec" hidden>Lista de notas (L)</button>
   <button role="menuitem" id="lixeira" type="button" class="botao-sec" hidden>Lixeira</button>
   <button role="menuitem" id="exportar" type="button" class="botao-sec" hidden>Exportar para compartilhar</button>
   <button role="menuitem" id="instrucoes" type="button" class="botao-sec" hidden>Como funciona</button>
-  <button role="menuitem" id="pausar" type="button" class="botao-sec" aria-pressed="false">Pausar movimento</button>
+  <button role="menuitem" id="pausar" type="button" class="botao-sec">Pausar movimento</button>
   <button role="menuitem" id="leve" type="button" class="botao-sec">Modo leve</button>
   <button role="menuitem" id="tv" type="button" class="botao-sec" hidden>Modo TV</button>
 </div>
@@ -142,7 +142,7 @@
     <button id="escolher" type="button" class="botao">Escolher a pasta de trabalho</button>
     <button id="liberar" type="button" class="botao" hidden>Liberar a pasta</button>
     <button id="demo" type="button" class="botao-sec">Ver exemplo</button>
-    <label class="botao-sec alternativa">Abrir sem atualização automática<input id="alternativa" type="file" webkitdirectory multiple hidden></label>
+    <label class="botao-sec alternativa">Abrir sem atualização automática<input id="alternativa" type="file" webkitdirectory multiple class="vis-oculto"></label>
     <p id="portao-erro" class="portao-erro" role="alert"></p>
   </div>
 </div>

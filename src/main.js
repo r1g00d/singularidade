@@ -1179,7 +1179,7 @@ const marcarPainel = () => document.body.classList.toggle('leitura-aberta', el.p
 
 function abrir(id) {
   const no = grafo?.porId.get(id);
-  if (!no || !podeSair()) return;
+  if (!no || pendeSaida(() => abrir(id))) return;
   if (!el.painel.contains(document.activeElement)) origemFoco = document.activeElement;
   sairDosModos();
   abertoId = id;
@@ -1192,7 +1192,7 @@ function abrir(id) {
 }
 
 function fechar() {
-  if (!podeSair()) return;
+  if (pendeSaida(fechar)) return;
   sairDosModos();
   abertoId = null;
   el.painel.classList.remove('aberto');
@@ -1320,7 +1320,7 @@ async function renomearPastaDe(nome) {
 
 async function renomearNotaAberta() {
   const no = grafo?.porId.get(abertoId);
-  if (!no || no.virtual || semApi || !podeSair()) return;
+  if (!no || no.virtual || semApi || pendeSaida(renomearNotaAberta)) return;
   avisoPainel('');
   const r = await perguntar({
     titulo: `Renomear nota ${no.nome}`,
@@ -1383,7 +1383,7 @@ function iniciarEdicao() {
   el.ligacoes.hidden = true;
   el.texto.replaceChildren(linha, area);
   salvar.addEventListener('click', salvarEdicao);
-  cancelar.addEventListener('click', () => podeSair() && sairEdicao(true));
+  cancelar.addEventListener('click', () => pendeSaida(() => sairEdicao(true)) || sairEdicao(true));
   area.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -1391,7 +1391,7 @@ function iniciarEdicao() {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (podeSair()) sairEdicao(true);
+      if (!pendeSaida(() => sairEdicao(true))) sairEdicao(true);
     }
   });
   area.focus();
@@ -1414,7 +1414,22 @@ addEventListener('beforeunload', (e) => {
 });
 
 // Pergunta antes de largar um texto editado e não salvo.
-const podeSair = () => !modoEdicao || edicao.area.value === edicao.original || confirm('Descartar as alterações da nota?');
+// Há alterações sem salvar? Pergunta no diálogo do app e, se o usuário descartar, repete a ação (`retomar`). Devolve true enquanto espera.
+function pendeSaida(retomar) {
+  if (!modoEdicao || edicao.area.value === edicao.original) return false;
+  perguntar({
+    titulo: 'Descartar as alterações?',
+    texto: 'A nota tem alterações que ainda não foram salvas.',
+    ok: 'Descartar',
+    perigo: true,
+    montar: () => () => ({ valor: true }),
+  }).then((sim) => {
+    if (!sim || !modoEdicao) return;
+    edicao.area.value = edicao.original;
+    retomar();
+  });
+  return true;
+}
 
 async function salvarEdicao() {
   const e = edicao;
@@ -1463,7 +1478,7 @@ function projetoDaNota(no) {
 function alternarCentro() {
   const no = grafo?.porId.get(abertoId);
   const proj = no && !no.virtual && projetoDaNota(no);
-  if (!proj || !podeSair()) return;
+  if (!proj || pendeSaida(alternarCentro)) return;
   if (proj.centro === no.id) delete proj.centro;
   else proj.centro = no.id;
   salvarReg();
@@ -1479,7 +1494,7 @@ function rotuloCentro(no) {
 
 async function moverNotaAberta() {
   const no = grafo?.porId.get(abertoId);
-  if (!no || no.virtual || semApi || !podeSair()) return;
+  if (!no || no.virtual || semApi || pendeSaida(moverNotaAberta)) return;
   avisoPainel('');
   const r = await perguntar({
     titulo: `Mover ${no.nome}`,
@@ -1530,7 +1545,7 @@ const confirmar = (titulo, texto, ok = 'Excluir') =>
 
 async function excluirNotaAberta() {
   const no = grafo?.porId.get(abertoId);
-  if (!no || no.virtual || semApi || !podeSair()) return;
+  if (!no || no.virtual || semApi || pendeSaida(excluirNotaAberta)) return;
   avisoPainel('');
   const sim = await confirmar(`Excluir ${no.nome}?`, 'O arquivo sai da pasta de trabalho e vai para a Lixeira (Menu), de onde dá para restaurar. Links para ela ficam quebrados.');
   if (!sim) return;
@@ -1731,7 +1746,7 @@ function preencherHigiene() {
 }
 
 function abrirHigiene() {
-  if (!grafo || !podeSair()) return;
+  if (!grafo || pendeSaida(abrirHigiene)) return;
   if (!el.painel.contains(document.activeElement)) origemFoco = document.activeElement;
   sairDosModos();
   abertoId = null;
@@ -1822,7 +1837,7 @@ function preencherAjuda() {
 }
 
 function abrirAjuda() {
-  if (!podeSair()) return;
+  if (pendeSaida(abrirAjuda)) return;
   if (!el.painel.contains(document.activeElement)) origemFoco = document.activeElement;
   sairDosModos();
   abertoId = null;
@@ -1866,12 +1881,11 @@ function passoTV() {
 }
 
 function entrarTV() {
-  if (tv || !grafo || !roteiroTV().length || !podeSair()) return;
+  if (tv || !grafo || !roteiroTV().length || pendeSaida(entrarTV)) return;
   if (lateralAberto()) fechar();
   tv = { i: -1, relogio: null };
   document.body.classList.add('modo-tv');
   el.tvBarra.hidden = false;
-  el.tv.setAttribute('aria-pressed', 'true');
   document.documentElement.requestFullscreen?.().catch(() => {});
   passoTV();
   el.tvSair.focus({ preventScroll: true });
@@ -1883,7 +1897,6 @@ function sairTV() {
   tv = null;
   document.body.classList.remove('modo-tv');
   el.tvBarra.hidden = true;
-  el.tv.setAttribute('aria-pressed', 'false');
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   cena.verTudo();
   el.menuBtn.focus({ preventScroll: true });
@@ -1950,7 +1963,7 @@ function alternarMapa2D() {
   if (lateralAberto()) fechar();
   const ligado = cena.mapa2D();
   el.mapa2d.textContent = ligado ? 'Modo 3D (M)' : 'Modo 2D (M)';
-  el.mapa2d.setAttribute('aria-pressed', String(ligado));
+  $('#palco').setAttribute('aria-label', `${ligado ? 'Vista 2D' : 'Vista 3D'} das suas notas. Para navegar pelo teclado, use a busca (tecla /) ou a lista de notas (tecla L).`);
   el.estado.textContent = ligado ? 'Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.' : textoEstado();
 }
 el.mapa2d.addEventListener('click', alternarMapa2D);
@@ -2140,7 +2153,6 @@ el.pausar.addEventListener('click', () => {
   pausado = !pausado;
   cena.pausar(pausado);
   el.pausar.textContent = pausado ? 'Retomar movimento' : 'Pausar movimento';
-  el.pausar.setAttribute('aria-pressed', String(pausado));
 });
 
 // Modo leve: para computador mais fraco ou para economizar bateria.
@@ -2314,12 +2326,14 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     return sairTV();
   }
-  const digitando = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-  if ((e.key === 'm' || e.key === 'M') && !digitando && !modalAberto() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  const ativo = document.activeElement;
+  const digitando = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo?.tagName) || ativo?.isContentEditable;
+  const teclaSolta = !e.ctrlKey && !e.metaKey && !e.altKey;
+  if ((e.key === 'm' || e.key === 'M') && !digitando && !modalAberto() && teclaSolta) {
     alternarMapa2D();
-  } else if ((e.key === 'l' || e.key === 'L') && !digitando && !modalAberto() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  } else if ((e.key === 'l' || e.key === 'L') && !digitando && !modalAberto() && teclaSolta) {
     abrirListaNotas();
-  } else if (e.key === '/' && !digitando && !el.busca.disabled && !modalAberto()) {
+  } else if (e.key === '/' && !digitando && !el.busca.disabled && !modalAberto() && teclaSolta) {
     e.preventDefault();
     el.busca.focus();
   } else if (e.key === 'Escape' && !digitando && !modalAberto()) {
