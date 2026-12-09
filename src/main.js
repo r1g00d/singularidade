@@ -793,7 +793,7 @@ async function adicionarPasta() {
 el.sisAdd.addEventListener('click', adicionarPasta);
 el.adicionar.addEventListener('click', adicionarPasta);
 
-// ---- Diálogo de formulário (serve a escolher projeto, nova nota, inserir .md e novo cérebro)
+// ---- Diálogo de formulário (serve a escolher projeto, nova nota, importar nota e novo cérebro)
 function rotulado(texto, controle) {
   const l = document.createElement('label');
   l.className = 'campo';
@@ -1111,9 +1111,9 @@ async function inserirMd() {
   }
   if (!arquivos.length) return avisoSistemas(`${grandes.join(', ')}: passa de 2 MB, não inseri.`);
   const r = await perguntar({
-    titulo: arquivos.length === 1 ? `Inserir ${arquivos[0].nome}` : `Inserir ${arquivos.length} arquivos`,
+    titulo: arquivos.length === 1 ? `Importar ${arquivos[0].nome}` : `Importar ${arquivos.length} arquivos`,
     texto: `Escolha onde ficam. O arquivo original não é alterado.${grandes.length ? ` Não entram por passar de 2 MB: ${grandes.join(', ')}.` : ''}`,
-    ok: 'Inserir',
+    ok: 'Importar',
     montar: campoDestino,
   });
   if (r !== null) await gravarNotas(r, arquivos);
@@ -1892,7 +1892,7 @@ function preencherAjuda() {
     p('A pasta de trabalho é onde está este arquivo. Cada pasta que você adiciona é copiada para uma subpasta dela e vira um cérebro. Cada projeto é um buraco negro, e os cérebros dele giram em volta, puxados de leve.'),
     p('Na lista Projetos e pastas, arraste um cérebro para outro projeto (ou use Mover). Ir leva até o projeto ou o cérebro e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.'),
     h('Suas notas'),
-    p('Nova nota escreve uma nota, Inserir .md traz arquivos seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
+    p('Nova nota escreve uma nota, Importar nota traz arquivos .md seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
     h('Usar o mapa'),
     p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.'),
     h('Com uma IA'),

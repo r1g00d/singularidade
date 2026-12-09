@@ -11,7 +11,7 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 - Ler suas notas, seguir os links e achar qualquer uma pela busca (a tecla `/` abre o campo).
 - Modo 2D (tecla `M`): achata o cosmos numa vista de cima, com os nomes sempre à mostra. A tecla `L` abre a lista de notas da mais recente para a mais antiga.
 - Organizar em **projetos**: arraste uma pasta de um projeto para outro, ou use o botão Mover.
-- **Escrever notas**, inserir arquivos `.md`, criar pastas novas, **renomear** projeto, pasta e nota (os links são ajustados) e **editar** o texto sem sair do mapa.
+- **Escrever notas**, importar notas `.md`, criar pastas novas, **renomear** projeto, pasta e nota (os links são ajustados) e **editar** o texto sem sair do mapa.
 - Escolher qual nota é o **centro** de cada projeto e **excluir** nota, pasta ou projeto (sempre com confirmação; nota e pasta vão para a **Lixeira** e dá para restaurar; excluir projeto não apaga as pastas).
 - Adicionar pastas de qualquer lugar do computador: elas são **copiadas** para a sua pasta de trabalho e o original nunca é alterado.
 - Deixar uma IA criar notas na pasta de trabalho: em até 10 segundos elas aparecem no mapa.
