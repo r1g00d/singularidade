@@ -99,6 +99,10 @@ const el = {
   pAviso: $('#p-aviso'),
   centro: $('#p-centro'),
   excluir: $('#p-excluir'),
+  tv: $('#tv'),
+  tvBarra: $('#tv-barra'),
+  tvRotulo: $('#tv-rotulo'),
+  tvSair: $('#tv-sair'),
   mover: $('#p-mover'),
 };
 
@@ -360,6 +364,7 @@ function aplicar(notas, relido = true) {
   el.estado.textContent = textoEstado();
   el.busca.disabled = false;
   el.higiene.hidden = false;
+  el.tv.hidden = false;
   if (el.busca.value) buscar();
   if (modoHigiene) preencherHigiene();
   else if (abertoId && !modoEdicao) {
@@ -1701,7 +1706,7 @@ function preencherAjuda() {
     h('Suas notas'),
     p('Nova nota escreve uma nota, Inserir .md traz arquivos seus e Novo cérebro cria uma pasta nova. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
     h('Usar o mapa'),
-    p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.'),
+    p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.'),
     h('Com uma IA'),
     p('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Copie as instruções e cole para ela.'),
     copiar,
@@ -1727,6 +1732,66 @@ function abrirAjuda() {
   marcarPainel();
   $('#fechar').focus({ preventScroll: true });
 }
+
+// ---- Modo TV: a câmera passa sozinha de projeto em projeto e de pasta em pasta
+let tv = null; // { i, relogio } enquanto ligado
+const PAUSA_PROJETO = 9000;
+const PAUSA_PASTA = 7000;
+
+// Roteiro do momento (o mapa pode mudar enquanto passa): cada projeto, seguido das pastas dele que têm nota.
+function roteiroTV() {
+  const notas = new Map((grafo?.cerebros ?? []).map((c) => [c.nome, c.notas]));
+  const passos = [];
+  for (const p of grafo?.projetos ?? []) {
+    const pastas = p.cerebros.filter((n) => notas.get(n) > 0);
+    if (!pastas.length) continue;
+    passos.push({ alvo: `projeto:${p.id}`, titulo: p.nome, detalhe: plural(pastas.length, 'pasta', 'pastas'), tempo: PAUSA_PROJETO });
+    for (const n of pastas) passos.push({ alvo: n, titulo: n, detalhe: `${plural(notas.get(n), 'nota', 'notas')} · projeto ${p.nome}`, tempo: PAUSA_PASTA });
+  }
+  return passos;
+}
+
+function passoTV() {
+  if (!tv) return;
+  const passos = roteiroTV();
+  if (!passos.length) return sairTV();
+  tv.i = (tv.i + 1) % passos.length;
+  const p = passos[tv.i];
+  cena.irPara(p.alvo);
+  el.tvRotulo.replaceChildren(document.createTextNode(p.titulo), Object.assign(document.createElement('small'), { textContent: p.detalhe }));
+  tv.relogio = setTimeout(passoTV, p.tempo);
+}
+
+function entrarTV() {
+  if (tv || !grafo || !roteiroTV().length || !podeSair()) return;
+  if (lateralAberto()) fechar();
+  tv = { i: -1, relogio: null };
+  document.body.classList.add('modo-tv');
+  el.tvBarra.hidden = false;
+  el.tv.setAttribute('aria-pressed', 'true');
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  passoTV();
+  el.tvSair.focus({ preventScroll: true });
+}
+
+function sairTV() {
+  if (!tv) return;
+  clearTimeout(tv.relogio);
+  tv = null;
+  document.body.classList.remove('modo-tv');
+  el.tvBarra.hidden = true;
+  el.tv.setAttribute('aria-pressed', 'false');
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  cena.verTudo();
+  el.tv.focus({ preventScroll: true });
+}
+
+el.tv.addEventListener('click', entrarTV);
+el.tvSair.addEventListener('click', sairTV);
+// Saiu da tela cheia pelo navegador (Esc nativo): sai do modo TV também.
+document.addEventListener('fullscreenchange', () => {
+  if (tv && !document.fullscreenElement) sairTV();
+});
 
 // Movimento contínuo precisa de um jeito de parar (diretriz de acessibilidade).
 let pausado = cena.calmo;
@@ -1861,6 +1926,10 @@ el.busca.addEventListener('keydown', (e) => {
 });
 
 addEventListener('keydown', (e) => {
+  if (tv && e.key === 'Escape') {
+    e.preventDefault();
+    return sairTV();
+  }
   const digitando = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
   if (e.key === '/' && !digitando && !el.busca.disabled && !modalAberto()) {
     e.preventDefault();

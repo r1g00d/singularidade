@@ -24,6 +24,8 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .rotulo.ver.apagado { opacity: 0.1; }
 
 .hud { position: fixed; top: calc(max(20px, env(safe-area-inset-top)) + var(--faixa, 0px)); left: max(24px, env(safe-area-inset-left)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: min(420px, calc(100vw - 48px)); }
+.marca-linha { display: flex; align-items: center; gap: 10px; }
+.marca-icone { flex: none; width: 44px; height: 44px; filter: drop-shadow(0 0 8px rgba(255, 138, 31, 0.55)); }
 .marca { position: relative; margin: 0; font-family: var(--titulo); font-weight: 600; font-size: 42px; line-height: 1; letter-spacing: 0.01em; color: var(--texto); }
 .marca::before, .marca::after { content: attr(data-texto); position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; opacity: 0.7; }
 .marca::before { color: var(--magenta); transform: translateX(-2px); }
@@ -56,10 +58,10 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .resultados .nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resultados .local { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--texto-2); }
 
-.botao { font-family: var(--titulo); font-weight: 600; font-size: 15px; color: #07041a; background: var(--ciano); border: 0; padding: 12px 24px; cursor: pointer; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+.botao { font-family: var(--titulo); font-weight: 600; font-size: 13px; color: #07041a; background: var(--ciano); border: 0; padding: 8px 18px; cursor: pointer; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
 .botao:hover { background: #7ff8ff; }
 .botao:focus-visible { outline: none; background: var(--magenta); color: #fff; }
-.botao-sec { font-family: var(--titulo); font-size: 13px; color: var(--texto); background: rgba(10, 6, 32, 0.6); border: 1px solid rgba(232, 230, 255, 0.3); padding: 6px 12px; border-radius: 3px; cursor: pointer; }
+.botao-sec { font-family: var(--titulo); font-size: 11.5px; color: var(--texto); background: rgba(10, 6, 32, 0.6); border: 1px solid rgba(232, 230, 255, 0.3); padding: 3px 9px; border-radius: 3px; cursor: pointer; }
 .botao-sec:hover { border-color: var(--ciano); }
 .botao-sec:focus-visible, .botao-sec:focus-within { outline: 2px solid var(--ciano); outline-offset: 2px; }
 
@@ -157,6 +159,16 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .aviso p { margin: 0 0 18px; line-height: 1.55; font-size: 14px; color: var(--texto-2); }
 .aviso-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 
+/* Modo TV: só o mapa, o nome de onde a câmera está e o botão de sair */
+.tv-barra { position: fixed; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); z-index: 15; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; }
+.tv-barra[hidden] { display: none; }
+.tv-barra .botao-sec { pointer-events: auto; opacity: 0.55; }
+.tv-barra .botao-sec:hover, .tv-barra .botao-sec:focus-visible { opacity: 1; }
+.tv-rotulo { margin: 0; font-family: var(--titulo); font-size: 26px; font-weight: 600; color: #fff; text-shadow: 0 2px 12px rgba(4, 3, 12, 0.95), 0 0 24px rgba(25, 240, 255, 0.35); text-align: center; padding: 0 20px; }
+.tv-rotulo small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--texto-2); }
+body.modo-tv .hud, body.modo-tv .legenda, body.modo-tv .sistemas, body.modo-tv .faixa, body.modo-tv .painel { display: none; }
+body.modo-tv { cursor: none; }
+body.modo-tv:hover { cursor: default; }
 .painel { position: fixed; top: var(--faixa, 0px); right: 0; height: calc(100% - var(--faixa, 0px)); width: min(500px, 100vw); display: flex; flex-direction: column; background: var(--vidro); backdrop-filter: blur(16px); border-left: 1px solid rgba(25, 240, 255, 0.3); transform: translateX(102%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden; }
 .painel.aberto { transform: none; visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .painel { transition: none; } }
@@ -207,7 +219,7 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .p-ligacoes button:hover { border-color: var(--ciano); background: rgba(25, 240, 255, 0.16); }
 .p-ligacoes button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
 .vazio { color: var(--texto-2); font-size: 13px; }
-.acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 5px; }
 .p-texto .pedido { width: 100%; margin: 10px 0 4px; padding: 10px; font: 12px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--texto); background: rgba(5, 3, 18, 0.8); border: 1px solid rgba(123, 92, 255, 0.4); border-radius: 4px; resize: vertical; }
 .p-texto .pedido:focus { outline: 2px solid var(--ciano); }
 .p-texto .lista-higiene { list-style: none; padding: 0; display: grid; gap: 6px; }

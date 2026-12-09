@@ -15,6 +15,7 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 - Adicionar pastas de qualquer lugar do computador: elas são **copiadas** para a sua pasta de trabalho e o original nunca é alterado.
 - Deixar uma IA criar notas na pasta de trabalho: em até 10 segundos elas aparecem no mapa.
 - Um botão de higiene que aponta notas vazias, links quebrados e notas soltas.
+- **Modo TV**: a câmera passa sozinha de projeto em projeto e de pasta em pasta, com a tela limpa (`Esc` sai).
 
 ## Como usar
 
