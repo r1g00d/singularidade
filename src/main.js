@@ -1730,23 +1730,35 @@ async function copiarTexto(botao, texto, rotulo, aoFalhar) {
   setTimeout(() => (botao.textContent = rotulo), 2500);
 }
 
-const INSTRUCOES_IA = `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html). A página relê a pasta a cada 10 segundos e mostra o que você gravar.
+// Pedido para a IA: leva o nome da pasta e o que já existe, para ela não procurar o arquivo nem adivinhar a pasta; a tarefa a pessoa escreve no fim.
+function instrucoesIA() {
+  const nome = trabalho?.name ? `“${trabalho.name}”` : 'que a pessoa escolheu na Singularidade';
+  const pastas = grafo?.cerebros?.length ? grafo.cerebros.map((c) => c.nome).join(', ') : 'nenhuma ainda';
+  return `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade, um mapa 3D de notas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
+
+Onde trabalhar:
+- A pasta de trabalho se chama ${nome}: é a pasta que contém a subpasta oculta .cerebro. Trabalhe só nela (se não estiver dentro dela, peça o caminho a mim) e não procure o singularidade.html.
+- Pastas de notas que existem hoje: ${pastas}. Antes de escrever, liste a pasta e leia a nota principal de cada pasta que for tocar.
+- Escreva em português do Brasil.
 
 Como a pasta funciona:
-- Cada subpasta de primeiro nível é um cérebro no mapa. O usuário agrupa os cérebros em projetos; cada projeto é um buraco negro. Notas soltas na raiz formam o grupo "Novas notas".
-- A nota principal de um cérebro tem o nome da pasta (Pasta/Pasta.md) e vira a estrela. A primeira nota com a tag indice de um projeto vira o buraco negro dele.
+- Cada subpasta de primeiro nível é uma pasta de notas no mapa. Eu agrupo as pastas em projetos; cada projeto é um buraco negro. Notas soltas na raiz formam o grupo "Novas notas".
+- A nota principal de uma pasta tem o nome da pasta (Pasta/Pasta.md) e vira a estrela. A primeira nota com a tag indice de um projeto vira o buraco negro dele.
 
 Em toda nota que você criar ou editar:
-- Grave só arquivos .md, dentro da subpasta do cérebro certo. Pode criar pasta nova: o usuário escolhe o projeto dela na Singularidade.
+- Grave só arquivos .md, dentro da subpasta certa. Pode criar pasta nova: eu escolho o projeto dela na Singularidade.
 - Comece com frontmatter: tipo, atualizado (AAAA-MM-DD) e tags.
-- Ligue notas com [[Nome da nota]]; links entre projetos funcionam. Toda nota nova precisa ligar a pelo menos uma nota que já existe, de preferência a nota principal do cérebro.
+- Ligue notas com [[Nome da nota]]; links entre projetos funcionam. Toda nota nova precisa ligar a pelo menos uma nota que já existe, de preferência a nota principal da pasta.
 
 Nunca:
 - apague ou mova notas sem me mostrar a lista e eu confirmar;
 - altere as pastas originais que adicionei (elas só são copiadas para cá) nem a pasta .cerebro;
 - grave senhas, chaves de API, tokens ou dados pessoais.
 
+Minha tarefa: [ESCREVA AQUI o que você quer, por exemplo: criar notas sobre um tema, ou organizar o que já existe]. Se a tarefa não estiver clara, pergunte antes de gravar.
+
 Ao terminar, liste os arquivos criados ou alterados, um por linha.`;
+}
 
 el.instrucoes.addEventListener('click', () => abrirAjuda());
 
@@ -1928,15 +1940,14 @@ function preencherAjuda() {
 
   const caixa = document.createElement('textarea');
   caixa.className = 'pedido';
-  caixa.readOnly = true;
-  caixa.rows = 9;
-  caixa.value = INSTRUCOES_IA;
+  caixa.rows = 12;
+  caixa.value = instrucoesIA(); // editável: troque o trecho [ESCREVA AQUI] pela tarefa antes de copiar
   caixa.setAttribute('aria-label', 'Instruções para a IA');
   const copiar = document.createElement('button');
   copiar.type = 'button';
   copiar.className = 'botao';
   copiar.textContent = 'Copiar instruções para a IA';
-  copiar.addEventListener('click', () => copiarTexto(copiar, INSTRUCOES_IA, 'Copiar instruções para a IA', () => caixa.select()));
+  copiar.addEventListener('click', () => copiarTexto(copiar, caixa.value, 'Copiar instruções para a IA', () => caixa.select()));
 
   el.texto.replaceChildren(
     h('O que é'),
@@ -1949,7 +1960,7 @@ function preencherAjuda() {
     h('Usar o mapa'),
     p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.'),
     h('Com uma IA'),
-    p('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Copie as instruções e cole para ela.'),
+    p('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.'),
     copiar,
     caixa,
     h('Desempenho'),
