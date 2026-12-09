@@ -247,9 +247,24 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
     uniformes.uTam.value = 2.2 * dpr;
     espaco.escala(dpr);
     camera.aspect = w / h;
+    aplicarVista();
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', redimensionar);
+
+  // Sobe o centro da vista (fração da altura): na tela inicial o buraco negro fica acima das opções.
+  let subir = 0;
+  function aplicarVista() {
+    if (subir > 0.001) camera.setViewOffset(innerWidth, innerHeight, 0, subir * innerHeight, innerWidth, innerHeight);
+    else camera.clearViewOffset();
+  }
+  function subirVista(fracao) {
+    if (Math.abs(fracao - subir) < 0.002) return;
+    subir = fracao;
+    aplicarVista();
+    camera.updateProjectionMatrix();
+    sujo = true;
+  }
 
   // ---- Nuvens dos cérebros (uma por pasta; os uniformes de tempo são compartilhados)
   const uniformes = {
@@ -1247,6 +1262,7 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
     irPara,
     verTudo,
     mapa2D,
+    subirVista,
     get mapa() {
       return mapa;
     },

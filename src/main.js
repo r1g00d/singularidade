@@ -227,12 +227,23 @@ function mostrarPortao(modo, nomePasta) {
     el.portaoTexto.textContent = '';
     el.zero.focus();
   }
+  ajustarVistaDoPortao();
 }
+
+// Tela inicial: o buraco negro sobe só o bastante para não ficar atrás das opções (telas baixas).
+function ajustarVistaDoPortao() {
+  if (!cena) return;
+  const leve = !el.portao.classList.contains('some') && el.portao.classList.contains('leve');
+  const caixa = document.querySelector('.portao-caixa').getBoundingClientRect();
+  cena.subirVista(leve ? Math.max(0, (innerHeight / 2 - (caixa.top - 105)) / innerHeight) : 0);
+}
+addEventListener('resize', ajustarVistaDoPortao);
 
 function esconderPortao() {
   el.portao.classList.add('some');
   el.portao.setAttribute('aria-hidden', 'true');
   el.portao.inert = true;
+  ajustarVistaDoPortao();
 }
 
 function entrarSemApi() {

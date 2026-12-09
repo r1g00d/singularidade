@@ -282,7 +282,7 @@ body.modo-tv:hover { cursor: default; }
 .portao-caixa { max-width: 440px; padding: 30px; background: var(--vidro); border: 1px solid rgba(25, 240, 255, 0.35); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .portao-caixa h2 { text-wrap: balance; margin: 0; font-family: var(--titulo); font-size: 27px; font-weight: 600; }
 .portao-caixa p { margin: 0; line-height: 1.55; color: var(--texto-2); font-size: 14px; }
-.portao.leve { background: none; pointer-events: none; align-items: end; padding-bottom: 18vh; }
+.portao.leve { background: none; pointer-events: none; align-items: end; padding-bottom: 54px; }
 .portao.leve .portao-caixa { pointer-events: auto; }
 .portao.leve .portao-caixa { background: none; border: 0; backdrop-filter: none; padding: 0; align-items: center; }
 .portao.leve h2, .portao.leve p:not(.portao-erro):not(.portao-priv) { display: none; }
@@ -291,6 +291,10 @@ body.modo-tv:hover { cursor: default; }
 .portao-caixa > .botao, .portao-caixa > .botao-sec { box-sizing: border-box; width: min(280px, 100%); min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 8px 14px; font-size: 13px; text-align: center; }
 .portao-caixa > .botao-sec { background: rgba(10, 6, 32, 0.75); }
 .portao-caixa > [hidden] { display: none; }
+/* Primeira tela: as opções ficam embaixo, livres do buraco negro que fica no centro. */
+.portao.leve .portao-caixa { gap: 8px; }
+.portao.leve .portao-caixa > .botao, .portao.leve .portao-caixa > .botao-sec { min-height: 34px; padding: 5px 14px; }
+@media (max-height: 640px) { .portao.leve { padding-bottom: 46px; } .portao.leve .portao-caixa { gap: 6px; } .portao.leve .portao-caixa > .botao, .portao.leve .portao-caixa > .botao-sec { min-height: 30px; font-size: 12px; } }
 .portao-erro { color: #ff8fb0; font-size: 13px; }
 .portao-erro:empty { display: none; }
 .alternativa { position: relative; }
