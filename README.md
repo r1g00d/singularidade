@@ -2,7 +2,7 @@
 
 Suas notas em Markdown num mapa 3D. Cada **projeto** vira um buraco negro, as **pastas** giram em volta dele e cada **nota** é uma estrela ou um planeta, ligadas pelos `[[links]]` que você já escreve.
 
-![Singularidade mostrando três projetos](docs/captura.jpg)
+![Singularidade mostrando três projetos](docs/telas/mapa-3d.jpg)
 
 ## Abrir
 
