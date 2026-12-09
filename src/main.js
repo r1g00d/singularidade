@@ -204,8 +204,9 @@ function mostrarPortao(modo, nomePasta) {
   // Primeira abertura: só o botão, sem aviso nem fundo escuro (o texto fica em "Como funciona").
   el.portao.classList.toggle('leve', modo === 'escolher-trabalho');
   el.escolher.hidden = false;
-  el.escolher.textContent = modo === 'liberar-trabalho' ? 'Escolher outra pasta' : 'Escolher a pasta de trabalho';
-  el.escolher.className = modo === 'liberar-trabalho' ? 'botao-sec' : 'botao';
+  el.escolher.textContent = modo === 'liberar-trabalho' ? 'Escolher outra pasta' : 'Abrir uma pasta que já tenho';
+  el.escolher.className = 'botao-sec';
+  el.zero.className = 'botao'; // quem chega pela primeira vez não tem notas: começar do zero é o caminho principal
   el.liberar.hidden = modo !== 'liberar-trabalho';
   el.copiarLink.hidden = modo !== 'sem-api' || !location.protocol.startsWith('http');
   el.demo.className = modo === 'sem-api' ? 'botao' : 'botao-sec';
@@ -224,7 +225,7 @@ function mostrarPortao(modo, nomePasta) {
   } else {
     el.portaoTitulo.textContent = 'Pasta de trabalho';
     el.portaoTexto.textContent = '';
-    el.escolher.focus();
+    el.zero.focus();
   }
 }
 
@@ -330,7 +331,7 @@ document.getElementById('atualizar-btn').addEventListener('click', () => locatio
 el.liberar.addEventListener('click', async () => {
   try {
     if (await permissao(pendente, 'readwrite', true)) return conectarTrabalho(pendente);
-    el.portaoErro.textContent = 'Sem permissão, o cérebro não acende. Clique de novo e escolha “Permitir”.';
+    el.portaoErro.textContent = 'Sem permissão, as notas não aparecem. Clique de novo e escolha “Permitir”.';
   } catch (erro) {
     console.warn('[cerebro] liberar pasta:', erro);
     mostrarPortao('escolher-trabalho');
@@ -860,7 +861,7 @@ function criarEntrada(max, area = false) {
 
 // Cada "campo" devolve uma função que lê o valor: { valor } se está certo, ou { erro, foco }.
 const NOVO = '__novo';
-function campoProjeto(corpo, { atual = null, rotulo = 'Projeto' } = {}) {
+function campoProjeto(corpo, { atual = null, rotulo = 'Projeto', padrao = '' } = {}) {
   const vis = projetosVisiveis();
   const sel = criarSelect([...vis.map((p) => ({ valor: p.id, texto: p.nome })), { valor: NOVO, texto: 'Novo projeto…' }]);
   const nome = criarEntrada(60);
@@ -871,6 +872,7 @@ function campoProjeto(corpo, { atual = null, rotulo = 'Projeto' } = {}) {
   const alternar = () => (linhaNome.hidden = sel.value !== NOVO);
   sel.addEventListener('change', alternar);
   alternar();
+  if (padrao && sel.value === NOVO) nome.value = padrao;
   corpo.append(linhaSel, linhaNome);
   return () => {
     if (sel.value !== NOVO) return { valor: { id: sel.value } };
@@ -1010,18 +1012,19 @@ async function novoCerebro({ primeira = false } = {}) {
   if (!trabalho || semApi) return;
   avisoSistemas('');
   const r = await perguntar({
-    titulo: primeira ? 'Sua primeira pasta de notas' : 'Novo cérebro',
+    titulo: primeira ? 'Sua primeira pasta de notas' : 'Criar pasta nova',
     texto: primeira
-      ? 'A pasta de trabalho está vazia. Cada pasta vira um grupo de notas no mapa e cada projeto, um buraco negro. Dê um nome à primeira pasta e ao projeto dela: a pasta e a nota principal são criadas agora.'
+      ? 'Escolha um nome para a primeira pasta de notas e para o projeto dela (o projeto vira um buraco negro). Já deixei sugestões: é só clicar em Criar. Dá para trocar os nomes depois.'
       : 'Cria uma pasta nova na pasta de trabalho, com a nota principal dentro.',
     ok: 'Criar',
     montar: (corpo) => {
       const nome = criarEntrada(80);
+      if (primeira) nome.value = 'Minhas notas';
       corpo.append(rotulado('Nome da pasta', nome));
-      const lerProjeto = campoProjeto(corpo);
+      const lerProjeto = campoProjeto(corpo, { padrao: primeira ? 'Meu projeto' : '' });
       return () => {
         const n = nomeDeArquivo(nome.value);
-        if (!n) return { erro: 'Dê um nome ao cérebro.', foco: nome };
+        if (!n) return { erro: 'Dê um nome à pasta.', foco: nome };
         const p = lerProjeto();
         return p.erro ? p : { valor: { nome: n, projeto: p.valor } };
       };
@@ -1044,10 +1047,10 @@ async function novoCerebro({ primeira = false } = {}) {
     await esperarLeitura();
     await ciclo();
     if (grafo?.cerebros.some((c) => c.nome === sub)) cena.irPara(sub);
-    avisoSistemas(primeira ? `Pasta ${sub} criada. Use o Menu, Nova nota, para escrever.` : `Cérebro ${sub} criado.`, true);
+    avisoSistemas(primeira ? `Pasta ${sub} criada. Use o Menu, Nova nota, para escrever.` : `Pasta ${sub} criada.`, true);
   } catch (erro) {
     console.warn('[cerebro] novo cérebro:', erro);
-    avisoSistemas('Não consegui criar o cérebro. Tente de novo.');
+    avisoSistemas('Não consegui criar a pasta. Tente de novo.');
   }
 }
 
@@ -1819,7 +1822,7 @@ function preencherHigiene() {
 
   const intro = document.createElement('p');
   intro.textContent = total
-    ? 'O que precisa de cuidado aparece aceso no cérebro. A página não apaga nada: copie o pedido e cole para a sua IA.'
+    ? 'O que precisa de cuidado aparece aceso no mapa. A página não apaga nada: copie o pedido e cole para a sua IA.'
     : 'Pasta limpa: nenhuma nota vazia, link quebrado, nota solta ou pasta de lixo.';
   const conteudo = [intro];
 
@@ -1903,7 +1906,7 @@ function preencherAjuda() {
   if (leitura) {
     el.texto.replaceChildren(
       h('O que é'),
-      p('Um mapa 3D de notas em Markdown. Cada projeto é um buraco negro, cada pasta (cérebro) gira em volta dele e cada nota é uma estrela ou planeta; os links [[assim]] viram linhas entre elas. Esta versão é só de leitura.'),
+      p('Um mapa 3D de notas em Markdown. Cada projeto é um buraco negro, cada pasta gira em volta dele e cada nota é uma estrela ou planeta; os links [[assim]] viram linhas entre elas. Esta versão é só de leitura.'),
       h('Usar o mapa'),
       p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar. A tecla / abre a busca. Modo TV passa sozinho de projeto em projeto; Esc sai.'),
       h('Baixar'),
@@ -1927,9 +1930,9 @@ function preencherAjuda() {
   el.texto.replaceChildren(
     h('O que é'),
     p('Um mapa 3D das suas notas em Markdown. Cada nota é uma estrela ou um planeta, e os links [[assim]] viram linhas entre elas.'),
-    h('Projetos e cérebros'),
-    p('A pasta de trabalho é onde está este arquivo. Cada pasta que você adiciona é copiada para uma subpasta dela e vira um cérebro. Cada projeto é um buraco negro, e os cérebros dele giram em volta, puxados de leve.'),
-    p('Na lista Projetos e pastas, arraste um cérebro para outro projeto (ou use Mover). Ir leva até o projeto ou o cérebro e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.'),
+    h('Projetos e pastas'),
+    p('A pasta de trabalho é onde está este arquivo. Cada pasta que você adiciona é copiada para uma subpasta dela e vira uma pasta no mapa. Cada projeto é um buraco negro, e as pastas dele giram em volta, puxados de leve.'),
+    p('Na lista Projetos e pastas, arraste uma pasta para outro projeto (ou use Mover). Ir leva até o projeto ou a pasta e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.'),
     h('Suas notas'),
     p('Nova nota escreve uma nota, Importar nota traz arquivos .md seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
     h('Usar o mapa'),
