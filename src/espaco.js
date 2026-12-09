@@ -308,6 +308,10 @@ export function criarEspaco(cena, dpr, renderer) {
     escala(v) {
       uniformes.uDpr.value = v;
     },
+    // Modo leve: menos estrelas no céu (as das constelações ficam).
+    definirLeve(sim) {
+      geo.setDrawRange(0, sim ? Math.floor(ESTRELAS * 0.4) : ESTRELAS);
+    },
     atualizar(t) {
       uniformes.uTempo.value = t;
       matL.opacity = 0.18 + 0.05 * Math.sin(t * 0.5);

@@ -41,7 +41,7 @@ Na próxima vez, o navegador lembra da pasta e basta um clique para liberar de n
 | Buscar nota | `/` |
 | Fechar nota ou voltar à visão geral | `Esc` |
 
-Em computador mais fraco, use **Modo leve**.
+Em computador mais fraco, use **Modo leve**: a imagem continua em alta definição, mas com menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando.
 
 ## Privacidade
 

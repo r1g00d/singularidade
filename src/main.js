@@ -1809,7 +1809,7 @@ function preencherAjuda() {
     copiar,
     caixa,
     h('Desempenho'),
-    p('No computador mais fraco, use Modo leve: menos resolução, sem brilho extra nem desfoque e menos partículas. Para voltar à qualidade total, use Modo desempenho.'),
+    p('No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.'),
     h('Compartilhar'),
     p('Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).'),
     h('Se algo for excluído sem querer'),

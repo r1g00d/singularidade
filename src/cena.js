@@ -196,13 +196,14 @@ const posGeral = (d, saida) => saida.set(-0.15 * d, 0.5 * d, 0.85 * d).add(CENTR
 
 export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarFora, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Modo leve (lembrado entre visitas): menos pixels, sem bloom, sem desfoque, metade das partículas.
+  // Modo leve (lembrado entre visitas): mesma qualidade de imagem (resolução, brilho, desfoque e buraco negro), mas menos
+  // estrelas no céu, menos partículas (um quarto das que caem no buraco negro) e menos estrelas pulsando.
   let leve = false;
   try {
     leve = localStorage.getItem('cerebro-leve') === '1';
   } catch {}
-  // Resolução de desenho: no máximo Full HD (1920x1080) no modo normal; 75% disso no leve.
-  const razao = () => Math.min(devicePixelRatio, 1.5, 1920 / innerWidth, 1080 / innerHeight) * (leve ? 0.75 : 1);
+  // Resolução de desenho: no máximo Full HD (1920x1080), também no modo leve.
+  const razao = () => Math.min(devicePixelRatio, 1.5, 1920 / innerWidth, 1080 / innerHeight);
   let dpr = razao();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -319,8 +320,8 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
   const cerebroPorNome = new Map();
   let rotulosCer = []; // rótulos de cérebro: o próprio cérebro ({ rotulo, pos })
   function aplicarLeve() {
-    bloom.enabled = !leve;
     singularidade.definirLeve(leve);
+    espaco.definirLeve(leve);
     for (const c of cerebros) c.nuvem.geometry.setDrawRange(0, metadeSeLeve(c.qtd));
     redimensionar();
   }
@@ -625,6 +626,7 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
       malha,
       halo,
       rotulo,
+      pulsaLeve: Math.random() < 0.34, // no modo leve, só uma em cada três estrelas pulsa
       haloBase: (estrela ? T.halo : 0.3) * (1 - 0.6 * frio),
       frio,
       flash: -1,
@@ -1055,12 +1057,13 @@ export function criarCena(canvas, camadaRotulos, { aoPassar, aoClicar, aoClicarF
         if (n.cerebroObj) n.pos.add(n.cerebroObj.pos);
         if (!calmo) n.pos.y += Math.sin(t * 0.6 + n.fase) * 1.2;
       }
-      const pulsar = n.estrela && !calmo ? 1 + 0.08 * Math.sin(t * 2.2 + n.fase) : 1;
+      const pulsa = n.estrela && !calmo && (!leve || n.pulsaLeve);
+      const pulsar = pulsa ? 1 + 0.08 * Math.sin(t * 2.2 + n.fase) : 1;
       if (!n.estrela) n.malha.material.uniforms.uSol.value.copy(n.pai ? n.pai.pos : CENTRO);
       n.malha.position.copy(n.pos);
       n.malha.scale.setScalar(Math.max(0.0001, n.tam * surgir * pulsar));
       n.halo.position.copy(n.pos);
-      const haloPulso = n.estrela && !calmo ? 1 + 0.2 * Math.sin(t * 2.2 + n.fase) : 1;
+      const haloPulso = pulsa ? 1 + 0.2 * Math.sin(t * 2.2 + n.fase) : 1;
       const clarao = n.flash >= 0 ? Math.max(0, 1 - (t - n.flash) / 2.4) : 0;
       const base = n.haloAlvo ?? n.haloBase;
       if (clarao > 0) n.halo.material.opacity = Math.min(1, base + clarao);

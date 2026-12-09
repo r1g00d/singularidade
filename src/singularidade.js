@@ -344,8 +344,8 @@ export function criarSingularidades(cena, brilho, calmo) {
         uniformesDisco.uD.value.copy(camera.position).sub(raiz.position).normalize().applyQuaternion(qMundo);
         uniformesDisco.uR.value.set(1, 0, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
         uniformesDisco.uU.value.set(0, 1, 0).applyQuaternion(camera.quaternion).applyQuaternion(qMundo);
-        uniformesDisco.uPassos.value = leve ? 70 : 140;
-        uniformesDisco.uH.value = leve ? 0.09 : 0.045;
+        uniformesDisco.uPassos.value = 140;
+        uniformesDisco.uH.value = 0.045;
         if (calmo) return;
         uniformesDisco.uTempo.value = t + this.fase;
         const pos = geoQueda.attributes.position.array;
@@ -443,7 +443,7 @@ export function criarSingularidades(cena, brilho, calmo) {
   }
 
   let leve = false;
-  const contagemFio = (b) => (leve ? b.total >> 1 : b.total);
+  const contagemFio = (b) => (leve ? b.total >> 2 : b.total);
 
   return {
     lente,
@@ -473,7 +473,6 @@ export function criarSingularidades(cena, brilho, calmo) {
     },
     definirLeve(sim) {
       leve = sim;
-      lente.uniforms.uDesfoque.value = sim ? 0 : 1;
       for (const b of buracos) b.geoFio.setDrawRange(0, contagemFio(b));
     },
   };
