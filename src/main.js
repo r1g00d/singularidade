@@ -1,5 +1,5 @@
 import { t, LOCAL } from './i18n.js';
-import { promptIA } from './idiomas/prompts.js';
+import { promptIA, promptRevisao } from './idiomas/prompts.js';
 import { criarCena, COR_REGIAO, CORES_CEREBRO, TIPOS_ESTRELA, hex } from './cena.js';
 import { montarGrafo, semAcento, grau, SOLTAS } from './grafo.js';
 import { renderizarMarkdown } from './markdown.js';
@@ -1722,6 +1722,18 @@ async function excluirProjeto(g) {
 el.excluir.addEventListener('click', excluirNotaAberta);
 
 // ---- Copiar para a área de transferência (higiene e instruções)
+// Caixa editável com um pedido para a IA e o botão que copia o que estiver nela (a pessoa pode ajustar antes).
+function caixaDePedido(texto, rotuloCaixa, rotuloBotao, linhas) {
+  const caixa = Object.assign(document.createElement('textarea'), {
+    className: 'pedido', rows: linhas, value: texto, name: 'pedido', spellcheck: false, autocomplete: 'off',
+  });
+  caixa.setAttribute('aria-label', rotuloCaixa);
+  const copiar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao', textContent: rotuloBotao });
+  copiar.setAttribute('aria-live', 'polite'); // anuncia "Copiado" para leitor de tela
+  copiar.addEventListener('click', () => copiarTexto(copiar, caixa.value, rotuloBotao, () => caixa.select()));
+  return [copiar, caixa];
+}
+
 async function copiarTexto(botao, texto, rotulo, aoFalhar) {
   try {
     await navigator.clipboard.writeText(texto);
@@ -1735,7 +1747,7 @@ async function copiarTexto(botao, texto, rotulo, aoFalhar) {
 
 // Pedido para a IA: genérico, sem nomes de pastas ou notas da pessoa (o texto vai para um serviço externo).
 function instrucoesIA() {
-  return promptIA({ soltas: SOLTAS });
+  return promptIA;
 }
 
 el.instrucoes.addEventListener('click', () => abrirAjuda());
@@ -1751,30 +1763,8 @@ function achados() {
   return { vazias, quebrados, soltas, lixo };
 }
 
-function pedidoDeHigiene({ vazias, quebrados, soltas, lixo: pastas }) {
-  const linhas = [
-    t('Revise a pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html) e resolva os itens abaixo.'),
-    '',
-    t('Como fazer:'),
-    t('1. Para cada item, proponha uma ação: apagar, mover, corrigir o link ou ligar a uma nota. Ainda não apague nem mova nada.'),
-    t('2. Mostre as ações, uma por linha, no formato "caminho: ação", e espere eu confirmar.'),
-    t('3. Depois da confirmação, aplique só o que eu aprovar e liste o que mudou.'),
-    t('Não toque nas pastas originais que adicionei nem na pasta .cerebro.'),
-    '',
-  ];
-  const bloco = (titulo, itens) => {
-    if (!itens.length) return;
-    linhas.push(`${titulo}:`, ...itens.map((i) => `- ${i}`), '');
-  };
-  bloco(t('Notas vazias (apagar se nenhuma nota liga para ela)'), vazias.map((n) => n.id));
-  bloco(
-    t('Links para notas que não existem (corrigir o link ou trocar por texto)'),
-    quebrados.map((n) => `${n.id}: ${n.quebrados.map((q) => `[[${q}]]`).join(', ')}`),
-  );
-  bloco(t('Pastas que não deveriam estar na pasta de trabalho (apagar)'), pastas);
-  bloco(t('Notas sem nenhuma ligação (ligar na nota principal do projeto)'), soltas.map((n) => n.id));
-  return linhas.join('\n').trim();
-}
+// Pedido de revisão para a IA: texto fixo; a IA procura as falhas sozinha (nenhum nome ou caminho da pessoa sai do computador).
+const pedidoDeHigiene = () => promptRevisao;
 
 function secao(titulo, itens, criarItem) {
   const frag = document.createDocumentFragment();
@@ -1824,24 +1814,10 @@ function preencherHigiene() {
   const intro = document.createElement('p');
   intro.textContent = total
     ? t('O que precisa de cuidado aparece aceso no mapa. A página não apaga nada: copie o pedido e cole para a sua IA.')
-    : t('Pasta limpa: nenhuma nota vazia, link quebrado, nota solta ou pasta de lixo.');
+    : t('Pasta limpa pelos critérios da página. Para uma revisão mais completa, copie o pedido e cole para a sua IA.');
   const conteudo = [intro];
 
-  if (total) {
-    const texto = pedidoDeHigiene(a);
-    const caixa = document.createElement('textarea');
-    caixa.className = 'pedido';
-    caixa.readOnly = true;
-    caixa.rows = 8;
-    caixa.value = texto;
-    caixa.setAttribute('aria-label', t('Pedido de revisão para a IA'));
-    const copiar = document.createElement('button');
-    copiar.type = 'button';
-    copiar.className = 'botao';
-    copiar.textContent = t('Copiar pedido');
-    copiar.addEventListener('click', () => copiarTexto(copiar, texto, t('Copiar pedido'), () => caixa.select()));
-    conteudo.push(copiar, caixa);
-  }
+  conteudo.push(...caixaDePedido(pedidoDeHigiene(), t('Pedido de revisão para a IA'), t('Copiar pedido'), 8));
 
   conteudo.push(
     secao(t('Notas vazias'), a.vazias, (n) => itemNota(n)),
@@ -1916,16 +1892,7 @@ function preencherAjuda() {
     return;
   }
 
-  const caixa = document.createElement('textarea');
-  caixa.className = 'pedido';
-  caixa.rows = 12;
-  caixa.value = instrucoesIA(); // editável: troque o trecho [ESCREVA AQUI] pela tarefa antes de copiar
-  caixa.setAttribute('aria-label', t('Instruções para a IA'));
-  const copiar = document.createElement('button');
-  copiar.type = 'button';
-  copiar.className = 'botao';
-  copiar.textContent = t('Copiar instruções para a IA');
-  copiar.addEventListener('click', () => copiarTexto(copiar, caixa.value, t('Copiar instruções para a IA'), () => caixa.select()));
+  const [copiar, caixa] = caixaDePedido(instrucoesIA(), t('Instruções para a IA'), t('Copiar instruções para a IA'), 12);
 
   el.texto.replaceChildren(
     h(t('O que é')),
@@ -1938,7 +1905,7 @@ function preencherAjuda() {
     h(t('Usar o mapa')),
     p(t('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.')),
     h(t('Com uma IA')),
-    p(t('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [COLE AQUI] pelo caminho da pasta e [ESCREVA AQUI] pela tarefa, e copie as instruções para ela.')),
+    p(t('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.')),
     copiar,
     caixa,
     h(t('Desempenho')),

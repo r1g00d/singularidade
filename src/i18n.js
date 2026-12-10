@@ -27,7 +27,7 @@ export const LOCAL = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[idioma];
 document.documentElement.lang = LOCAL;
 
 export function t(texto, vars) {
-  let s = idioma === 'pt' ? texto : (DICIONARIOS[idioma][texto] ?? texto);
+  let s = idioma !== 'pt' && Object.hasOwn(DICIONARIOS[idioma], texto) ? DICIONARIOS[idioma][texto] : texto;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }

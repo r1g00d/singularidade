@@ -1,100 +1,178 @@
-// Pedido que a pessoa cola na IA dela: um texto por idioma. Sem nomes de pastas ou arquivos da pessoa: o texto sai do computador.
+// Pedidos que a pessoa cola na IA dela, um texto por idioma. Textos fixos e genéricos: nunca levam nomes de pastas,
+// notas, arquivos ou caminhos da pessoa (o texto sai do computador). A IA descobre tudo lendo a pasta em que foi aberta.
 import { idioma } from '../i18n.js';
 
-const PT = ({ soltas }) => `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade, um mapa 3D de notas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
+const IA = {
+  pt: `Você vai organizar notas Markdown para a Singularidade, um app que mostra uma pasta de notas como um mapa 3D: cada projeto é um buraco negro, cada pasta gira em volta dele e cada nota é uma estrela; links [[assim]] viram linhas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
 
-Onde trabalhar:
-- Caminho da pasta de trabalho: [COLE AQUI o caminho completo]. Ela contém a subpasta oculta .cerebro. Trabalhe só dentro desse caminho. Se ele não existir ou não tiver a pasta .cerebro, pare e me avise; não crie a pasta de trabalho em outro lugar. Não procure o singularidade.html.
-- Antes de escrever, liste as subpastas e leia a nota principal de cada pasta que for tocar. Se já houver nota sobre o assunto, edite essa em vez de criar outra.
+## Minha tarefa
+[ESCREVA AQUI o que você quer. Exemplos: "crie notas sobre um tema", "organize o que já existe".]
+
+## Onde trabalhar
+- Trabalhe na pasta em que você foi aberto (a pasta de trabalho). Antes de tudo, confirme que ela tem a subpasta oculta .cerebro. Se não tiver, pare e me peça para abrir você dentro da pasta certa.
+- Grave só dentro dela. Nunca altere a pasta .cerebro.
+
+## Você decide a estrutura
+- Crie as pastas e notas que a tarefa pedir, com nomes claros e estrutura simples; eu posso mudar o que quiser depois.
+- Cada subpasta de primeiro nível vira uma pasta no mapa; eu escolho o projeto (buraco negro) dela na Singularidade. Não deixe notas soltas na raiz.
+- Cada pasta tem uma nota principal com o mesmo nome (Pasta/Pasta.md), que resume a pasta e liga para as outras notas dela.
+- Antes de criar, leia o que já existe. Se já houver nota sobre o assunto, edite essa em vez de duplicar.
 - Escreva no idioma das notas que já existem; se não houver nenhuma, em português do Brasil.
 
-Como a pasta funciona:
-- Cada subpasta de primeiro nível é uma pasta de notas no mapa. Eu agrupo as pastas em projetos; cada projeto é um buraco negro. Notas soltas na raiz formam o grupo ${soltas}.
-- A nota principal de uma pasta tem o nome da pasta (Pasta/Pasta.md) e vira a estrela. A nota com a tag indice é preferida como centro do projeto.
-- A página só lê arquivos .md de até 2 MB e ignora pastas que começam com ponto e node_modules.
-
-Em toda nota que você criar ou editar:
-- Grave só arquivos .md, dentro da subpasta certa. Pode criar pasta nova: eu escolho o projeto dela na Singularidade.
-- O nome do arquivo é o título da nota: até 80 caracteres, sem \\ / : * ? " < > | e sem ponto ou espaço no fim.
-- Comece com este frontmatter (data de hoje em AAAA-MM-DD; tags entre colchetes):
+## Formato de cada nota
+- Arquivo .md de até 2 MB. O nome do arquivo é o título: até 80 caracteres, sem \\ / : * ? " < > | e sem ponto ou espaço no fim.
+- Comece com este frontmatter (data de hoje):
 ---
 tipo: nota
 atualizado: AAAA-MM-DD
 tags: []
 ---
-- Ligue notas com [[Nome do arquivo sem .md]]; links entre projetos funcionam. Evite o mesmo nome de nota em duas pastas: o link vai para a primeira que a página achar. Toda nota nova precisa ligar a pelo menos uma nota que já existe, de preferência a nota principal da pasta.
+- Ligue notas com [[Nome do arquivo sem .md]]. Toda nota nova liga a pelo menos uma nota que já existe, de preferência a nota principal da pasta. Não repita o mesmo nome de nota em duas pastas.
+- A página ignora pastas que começam com ponto e node_modules.
 
-Nunca:
-- apague ou mova notas sem me mostrar a lista e eu confirmar;
-- altere as pastas originais que adicionei (elas só são copiadas para cá) nem a pasta .cerebro;
-- grave senhas, chaves de API, tokens ou dados pessoais.
+## Pare e me pergunte antes de
+- apagar, mover ou renomear algo que já existia (mostre a lista e espere eu confirmar);
+- gravar fora da pasta de trabalho;
+- seguir com uma tarefa ambígua.
+Nunca grave senhas, chaves de API, tokens ou dados pessoais.
 
-Minha tarefa: [ESCREVA AQUI o que você quer, por exemplo: criar notas sobre um tema, ou organizar o que já existe]. Se a tarefa não estiver clara, pergunte antes de gravar.
+## Entrega
+Ao terminar, liste os arquivos criados ou alterados, um por linha, com uma frase sobre o que mudou. Se você não consegue gravar arquivos, mostre cada nota num bloco de código com o caminho (Pasta/Nota.md) logo acima, para eu salvar à mão.`,
 
-Se você não consegue gravar arquivos, mostre cada nota num bloco de código, com o caminho (Pasta/Nota.md) logo acima, para eu salvar à mão. Ao terminar, liste os arquivos criados ou alterados, um por linha.`;
+  en: `You will organize Markdown notes for Singularidade, an app that shows a folder of notes as a 3D map: each project is a black hole, each folder orbits it and each note is a star; [[like this]] links become lines. The page rereads the folder every 10 seconds and shows what you save.
 
-const EN = ({ soltas }) => `You will create and edit Markdown notes in the Singularidade working folder, a 3D map of notes. The page rereads the folder every 10 seconds and shows what you save.
+## My task
+[WRITE HERE what you want. Examples: "create notes about a topic", "organize what already exists".]
 
-Where to work:
-- Working folder path: [PASTE the full path HERE]. It contains the hidden subfolder .cerebro. Work only inside that path. If it does not exist or has no .cerebro folder, stop and tell me; do not create the working folder somewhere else. Do not look for singularidade.html.
-- Before writing, list the subfolders and read the main note of every folder you will touch. If a note on the topic already exists, edit it instead of creating another.
+## Where to work
+- Work in the folder you were opened in (the working folder). First, confirm it has the hidden subfolder .cerebro. If it does not, stop and ask me to open you inside the right folder.
+- Save only inside it. Never change the .cerebro folder.
+
+## You decide the structure
+- Create the folders and notes the task needs, with clear names and a simple structure; I can change anything later.
+- Each first-level subfolder becomes a folder on the map; I choose its project (black hole) in Singularidade. Do not leave loose notes in the root.
+- Each folder has a main note with the same name (Folder/Folder.md) that summarizes the folder and links to its other notes.
+- Before creating, read what already exists. If a note on the topic already exists, edit it instead of duplicating it.
 - Write in the language of the notes that already exist; if there are none, in English.
 
-How the folder works:
-- Each first-level subfolder is a note folder on the map. I group the folders into projects; each project is a black hole. Loose notes in the root form the group ${soltas}.
-- The main note of a folder has the folder's name (Folder/Folder.md) and becomes the star. A note with the tag indice is preferred as the center of the project.
-- The page only reads .md files up to 2 MB and ignores folders that start with a dot and node_modules.
-
-In every note you create or edit:
-- Save only .md files, inside the right subfolder. You may create a new folder: I choose its project in Singularidade.
-- The file name is the note title: up to 80 characters, without \\ / : * ? " < > | and with no dot or space at the end.
-- Start with this frontmatter (today's date as YYYY-MM-DD; tags in square brackets):
+## Format of every note
+- A .md file up to 2 MB. The file name is the title: up to 80 characters, without \\ / : * ? " < > | and with no dot or space at the end.
+- Start with this frontmatter (today's date):
 ---
 tipo: nota
 atualizado: YYYY-MM-DD
 tags: []
 ---
-- Link notes with [[File name without .md]]; links between projects work. Avoid the same note name in two folders: the link goes to the first one the page finds. Every new note must link to at least one note that already exists, preferably the folder's main note.
+- Link notes with [[File name without .md]]. Every new note links to at least one note that already exists, preferably the folder's main note. Do not repeat the same note name in two folders.
+- The page ignores folders that start with a dot and node_modules.
 
-Never:
-- delete or move notes without showing me the list and getting my confirmation;
-- change the original folders I added (they are only copied here) or the .cerebro folder;
-- save passwords, API keys, tokens or personal data.
+## Stop and ask me before
+- deleting, moving or renaming anything that already existed (show me the list and wait for my confirmation);
+- saving outside the working folder;
+- going ahead with an ambiguous task.
+Never save passwords, API keys, tokens or personal data.
 
-My task: [WRITE HERE what you want, for example: create notes on a topic, or organize what already exists]. If the task is unclear, ask before saving.
+## Delivery
+When you finish, list the files you created or changed, one per line, with one sentence about what changed. If you cannot save files, show each note in a code block with its path (Folder/Note.md) right above it, so I can save it by hand.`,
 
-If you cannot save files, show each note in a code block, with the path (Folder/Note.md) right above it, so I can save it by hand. When you finish, list the files you created or changed, one per line.`;
+  es: `Vas a organizar notas Markdown para Singularidade, una app que muestra una carpeta de notas como un mapa 3D: cada proyecto es un agujero negro, cada carpeta gira a su alrededor y cada nota es una estrella; los enlaces [[así]] se convierten en líneas. La página vuelve a leer la carpeta cada 10 segundos y muestra lo que guardes.
 
-const ES = ({ soltas }) => `Vas a crear y editar notas Markdown en la carpeta de trabajo de Singularidade, un mapa 3D de notas. La página vuelve a leer la carpeta cada 10 segundos y muestra lo que guardes.
+## Mi tarea
+[ESCRIBE AQUÍ lo que quieres. Ejemplos: "crea notas sobre un tema", "organiza lo que ya existe".]
 
-Dónde trabajar:
-- Ruta de la carpeta de trabajo: [PEGA AQUÍ la ruta completa]. Contiene la subcarpeta oculta .cerebro. Trabaja solo dentro de esa ruta. Si no existe o no tiene la carpeta .cerebro, detente y avísame; no crees la carpeta de trabajo en otro lugar. No busques singularidade.html.
-- Antes de escribir, lista las subcarpetas y lee la nota principal de cada carpeta que vayas a tocar. Si ya existe una nota sobre el tema, edítala en vez de crear otra.
+## Dónde trabajar
+- Trabaja en la carpeta en la que te abrieron (la carpeta de trabajo). Antes de nada, confirma que tiene la subcarpeta oculta .cerebro. Si no la tiene, detente y pídeme que te abra dentro de la carpeta correcta.
+- Guarda solo dentro de ella. Nunca cambies la carpeta .cerebro.
+
+## Tú decides la estructura
+- Crea las carpetas y notas que pida la tarea, con nombres claros y una estructura simple; yo puedo cambiar lo que quiera después.
+- Cada subcarpeta de primer nivel se convierte en una carpeta en el mapa; yo elijo su proyecto (agujero negro) en Singularidade. No dejes notas sueltas en la raíz.
+- Cada carpeta tiene una nota principal con el mismo nombre (Carpeta/Carpeta.md), que resume la carpeta y enlaza a sus otras notas.
+- Antes de crear, lee lo que ya existe. Si ya hay una nota sobre el tema, edítala en vez de duplicarla.
 - Escribe en el idioma de las notas que ya existen; si no hay ninguna, en español.
 
-Cómo funciona la carpeta:
-- Cada subcarpeta de primer nivel es una carpeta de notas en el mapa. Yo agrupo las carpetas en proyectos; cada proyecto es un agujero negro. Las notas sueltas en la raíz forman el grupo ${soltas}.
-- La nota principal de una carpeta tiene el nombre de la carpeta (Carpeta/Carpeta.md) y se convierte en la estrella. Una nota con la etiqueta indice se prefiere como centro del proyecto.
-- La página solo lee archivos .md de hasta 2 MB e ignora las carpetas que empiezan con punto y node_modules.
-
-En toda nota que crees o edites:
-- Guarda solo archivos .md, dentro de la subcarpeta correcta. Puedes crear una carpeta nueva: yo elijo su proyecto en Singularidade.
-- El nombre del archivo es el título de la nota: hasta 80 caracteres, sin \\ / : * ? " < > | y sin punto ni espacio al final.
-- Empieza con este frontmatter (fecha de hoy como AAAA-MM-DD; tags entre corchetes):
+## Formato de cada nota
+- Archivo .md de hasta 2 MB. El nombre del archivo es el título: hasta 80 caracteres, sin \\ / : * ? " < > | y sin punto ni espacio al final.
+- Empieza con este frontmatter (fecha de hoy):
 ---
 tipo: nota
 atualizado: AAAA-MM-DD
 tags: []
 ---
-- Enlaza notas con [[Nombre del archivo sin .md]]; los enlaces entre proyectos funcionan. Evita el mismo nombre de nota en dos carpetas: el enlace va a la primera que encuentre la página. Toda nota nueva debe enlazar al menos una nota que ya exista, de preferencia la nota principal de la carpeta.
+- Enlaza notas con [[Nombre del archivo sin .md]]. Toda nota nueva enlaza al menos una nota que ya exista, de preferencia la nota principal de la carpeta. No repitas el mismo nombre de nota en dos carpetas.
+- La página ignora las carpetas que empiezan con punto y node_modules.
 
-Nunca:
-- borres ni muevas notas sin mostrarme la lista y que yo confirme;
-- cambies las carpetas originales que añadí (solo se copian aquí) ni la carpeta .cerebro;
-- guardes contraseñas, claves de API, tokens ni datos personales.
+## Detente y pregúntame antes de
+- borrar, mover o renombrar algo que ya existía (muéstrame la lista y espera mi confirmación);
+- guardar fuera de la carpeta de trabajo;
+- seguir con una tarea ambigua.
+Nunca guardes contraseñas, claves de API, tokens ni datos personales.
 
-Mi tarea: [ESCRIBE AQUÍ lo que quieres, por ejemplo: crear notas sobre un tema, u organizar lo que ya existe]. Si la tarea no está clara, pregunta antes de guardar.
+## Entrega
+Al terminar, lista los archivos creados o modificados, uno por línea, con una frase sobre lo que cambió. Si no puedes guardar archivos, muestra cada nota en un bloque de código con su ruta (Carpeta/Nota.md) justo encima, para que yo la guarde a mano.`,
+};
 
-Si no puedes guardar archivos, muestra cada nota en un bloque de código, con la ruta (Carpeta/Nota.md) justo encima, para que yo la guarde a mano. Al terminar, lista los archivos creados o modificados, uno por línea.`;
+const REVISAO = {
+  pt: `Revise a pasta de trabalho da Singularidade (um app que mostra uma pasta de notas Markdown como um mapa 3D) e proponha correções.
 
-export const promptIA = { pt: PT, en: EN, es: ES }[idioma];
+## Onde
+- Trabalhe na pasta em que você foi aberto. Antes de tudo, confirme que ela tem a subpasta oculta .cerebro. Se não tiver, pare e me peça para abrir você dentro da pasta certa.
+- Não leia nem altere a pasta .cerebro nem pastas que começam com ponto.
+
+## Procure
+1. Notas vazias: arquivo .md sem texto além do frontmatter.
+2. Links quebrados: [[Nome]] que não corresponde a nenhum arquivo .md (compare com o nome do arquivo sem .md, sem diferenciar acentos nem maiúsculas).
+3. Pastas de lixo: node_modules, dist, .next, .cache, coverage, .turbo, .temp e parecidas, ou src na raiz.
+4. Notas sem ligação: nenhum link sai delas e nenhum chega (notas de diário não contam).
+5. Nomes repetidos: a mesma nota em duas pastas.
+6. Estrutura: nota sem frontmatter (tipo, atualizado, tags) ou pasta sem nota principal (Pasta/Pasta.md).
+
+## Como responder
+- Primeiro, só o relatório, agrupado pelos 6 tipos acima: uma linha por item, no formato "caminho: problema → ação proposta" (apagar, corrigir o link, ligar a [[nota]], mover, criar a nota principal). Tipo sem itens: "nenhum".
+- Não apague, mova nem edite nada até eu dizer quais ações aprovo.
+- Depois da aprovação, aplique só o aprovado e liste o que mudou, um arquivo por linha.
+- Se você não tem acesso aos arquivos, diga isso e pare.`,
+
+  en: `Review the Singularidade working folder (an app that shows a folder of Markdown notes as a 3D map) and propose fixes.
+
+## Where
+- Work in the folder you were opened in. First, confirm it has the hidden subfolder .cerebro. If it does not, stop and ask me to open you inside the right folder.
+- Do not read or change the .cerebro folder or folders that start with a dot.
+
+## Look for
+1. Empty notes: a .md file with no text besides the frontmatter.
+2. Broken links: [[Name]] that matches no .md file (compare with the file name without .md, ignoring accents and case).
+3. Junk folders: node_modules, dist, .next, .cache, coverage, .turbo, .temp and similar, or src in the root.
+4. Notes with no links: no link goes out of them and none comes in (journal notes do not count).
+5. Repeated names: the same note name in two folders.
+6. Structure: a note without frontmatter (tipo, atualizado, tags) or a folder without a main note (Folder/Folder.md).
+
+## How to answer
+- First, only the report, grouped by the 6 types above: one line per item, in the format "path: problem → proposed action" (delete, fix the link, link to [[note]], move, create the main note). Type with no items: "none".
+- Do not delete, move or edit anything until I say which actions I approve.
+- After approval, apply only what was approved and list what changed, one file per line.
+- If you do not have access to the files, say so and stop.`,
+
+  es: `Revisa la carpeta de trabajo de Singularidade (una app que muestra una carpeta de notas Markdown como un mapa 3D) y propón correcciones.
+
+## Dónde
+- Trabaja en la carpeta en la que te abrieron. Antes de nada, confirma que tiene la subcarpeta oculta .cerebro. Si no la tiene, detente y pídeme que te abra dentro de la carpeta correcta.
+- No leas ni cambies la carpeta .cerebro ni las carpetas que empiezan con punto.
+
+## Busca
+1. Notas vacías: archivo .md sin texto además del frontmatter.
+2. Enlaces rotos: [[Nombre]] que no corresponde a ningún archivo .md (compara con el nombre del archivo sin .md, sin distinguir acentos ni mayúsculas).
+3. Carpetas basura: node_modules, dist, .next, .cache, coverage, .turbo, .temp y parecidas, o src en la raíz.
+4. Notas sin enlaces: no sale ningún enlace de ellas y no llega ninguno (las notas de diario no cuentan).
+5. Nombres repetidos: la misma nota en dos carpetas.
+6. Estructura: nota sin frontmatter (tipo, atualizado, tags) o carpeta sin nota principal (Carpeta/Carpeta.md).
+
+## Cómo responder
+- Primero, solo el informe, agrupado por los 6 tipos de arriba: una línea por punto, con el formato "ruta: problema → acción propuesta" (borrar, corregir el enlace, enlazar a [[nota]], mover, crear la nota principal). Tipo sin puntos: "ninguno".
+- No borres, muevas ni edites nada hasta que yo diga qué acciones apruebo.
+- Tras la aprobación, aplica solo lo aprobado y lista lo que cambió, un archivo por línea.
+- Si no tienes acceso a los archivos, dilo y detente.`,
+};
+
+export const promptIA = IA[idioma];
+export const promptRevisao = REVISAO[idioma];

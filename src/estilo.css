@@ -274,7 +274,7 @@ body.modo-tv:hover { cursor: default; }
 .p-ligacoes button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
 .vazio { color: var(--texto-2); font-size: 13px; }
 .p-texto .pedido { width: 100%; margin: 10px 0 4px; padding: 10px; font: 12px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--texto); background: rgba(5, 3, 18, 0.8); border: 1px solid rgba(123, 92, 255, 0.4); border-radius: 4px; resize: vertical; }
-.p-texto .pedido:focus { outline: 2px solid var(--ciano); }
+.p-texto .pedido:focus-visible { outline: 2px solid var(--ciano); }
 .p-texto .lista-higiene { list-style: none; padding: 0; display: grid; gap: 6px; }
 .lista-higiene li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; }
 .lista-higiene button { font: 13px var(--corpo); color: var(--texto); background: rgba(255, 43, 214, 0.1); border: 1px solid rgba(255, 43, 214, 0.4); padding: 3px 10px; border-radius: 3px; cursor: pointer; }
