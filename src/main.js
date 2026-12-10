@@ -1736,7 +1736,7 @@ async function copiarTexto(botao, texto, rotulo, aoFalhar) {
 // Pedido para a IA: leva o nome da pasta e o que já existe, para ela não procurar o arquivo nem adivinhar a pasta; a tarefa a pessoa escreve no fim.
 function instrucoesIA() {
   const nome = trabalho?.name ? `“${trabalho.name}”` : t('que a pessoa escolheu na Singularidade');
-  const pastas = grafo?.cerebros?.length ? grafo.cerebros.map((c) => c.nome).join(', ') : t('nenhuma ainda');
+  const pastas = grafo?.cerebros?.some((c) => c.nome !== SOLTAS) ? grafo.cerebros.filter((c) => c.nome !== SOLTAS).map((c) => c.nome).join(', ') : t('nenhuma ainda');
   return promptIA({ nome, pastas, soltas: SOLTAS });
 }
 
