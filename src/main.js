@@ -1940,7 +1940,7 @@ function preencherAjuda() {
     h(t('Usar o mapa')),
     p(t('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.')),
     h(t('Com uma IA')),
-    p(t('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.')),
+    p(t('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [COLE AQUI] pelo caminho da pasta e [ESCREVA AQUI] pela tarefa, e copie as instruções para ela.')),
     copiar,
     caixa,
     h(t('Desempenho')),
