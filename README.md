@@ -32,6 +32,7 @@ Eu queria navegar pelas minhas notas sem abrir um app pesado e sem mandar nada p
 - **Revisar notas**: aponta notas vazias, links quebrados e notas soltas.
 - **Ver exemplo** na tela inicial, para conhecer o mapa sem ter notas.
 - **Exportar para compartilhar**: gera um arquivo só de leitura com as pastas que você marcar. Quem abrir vê o mapa e baixa cada nota em `.md`, sem editar. Publicado num site (GitHub Pages, Netlify), vira link; para exigir login, ponha o site atrás de senha ou acesso por e-mail (por exemplo Cloudflare Access).
+- **Três idiomas**: português, English e español. O botão PT·EN·ES fica na barra de baixo; na primeira visita vale o idioma do navegador.
 - **Modo leve automático** quando a tela fica lenta.
 - **Modo TV**: a câmera passa sozinha de projeto em projeto e de pasta em pasta, com a tela limpa (`Esc` sai).
 

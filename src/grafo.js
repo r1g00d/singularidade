@@ -1,4 +1,5 @@
 // Notas -> grafo: frontmatter, links [[...]], cérebros (subpastas), estrelas, planetas e sistemas (um por projeto ou pasta).
+import { t } from './i18n.js';
 
 export const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -38,7 +39,7 @@ function separarFrontmatter(texto) {
   return { meta: lerYamlSimples(m[1]), corpo: texto.slice(m[0].length) };
 }
 
-export const SOLTAS = 'Novas notas';
+export const SOLTAS = t('Novas notas'); // grupo virtual das notas soltas na raiz: só aparece na tela, não é gravado
 
 // Grupo dentro do cérebro, pelo caminho relativo a ele (no.rel).
 const grupoDe = (no) => {

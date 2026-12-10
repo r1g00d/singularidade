@@ -2,9 +2,10 @@
 // arquivo é movido. Pasta sem projeto cai em "Sem projeto" (buraco próprio) até o usuário escolher.
 
 import { SOLTAS } from './grafo.js';
+import { t } from './i18n.js';
 
 export const SEM_PROJETO = 'sem-projeto';
-export const NOME_SEM_PROJETO = 'Sem projeto';
+export const NOME_SEM_PROJETO = t('Sem projeto');
 
 const igual = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

@@ -1,3 +1,5 @@
+import { t, LOCAL } from './i18n.js';
+import { promptIA } from './idiomas/prompts.js';
 import { criarCena, COR_REGIAO, CORES_CEREBRO, TIPOS_ESTRELA, hex } from './cena.js';
 import { montarGrafo, semAcento, grau, SOLTAS } from './grafo.js';
 import { renderizarMarkdown } from './markdown.js';
@@ -146,7 +148,7 @@ const el = {
   mover: $('#p-mover'),
 };
 
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const plural = (n, um, varios) => `${n} ${t(n === 1 ? um : varios)}`;
 
 // Estado da página (declarado antes da cena, que pode chamar os retornos logo ao montar).
 let grafo = null;
@@ -183,7 +185,7 @@ const cena = criarCena($('#palco'), $('#rotulos'), {
   aoClicarVazio: () => abrirInicio(),
   aoLeveAutomatico: (fps) => {
     mostrarLeve();
-    el.estado.textContent = `Tela lenta (${fps} quadros por segundo): modo leve ligado. Para voltar: Menu, Modo desempenho.`;
+    el.estado.textContent = t('Tela lenta ({fps} quadros por segundo): modo leve ligado. Para voltar: Menu, Modo desempenho.', { fps });
   },
   aoMudarCerebro: (nome) => {
     cerebroAtual = nome;
@@ -192,7 +194,7 @@ const cena = criarCena($('#palco'), $('#rotulos'), {
   },
 });
 
-const horaAgora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const horaAgora = () => new Date().toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' });
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // ---- Portão: escolher ou liberar a pasta de trabalho
@@ -204,7 +206,7 @@ function mostrarPortao(modo, nomePasta) {
   // Primeira abertura: só o botão, sem aviso nem fundo escuro (o texto fica em "Como funciona").
   el.portao.classList.toggle('leve', modo === 'escolher-trabalho');
   el.escolher.hidden = false;
-  el.escolher.textContent = modo === 'liberar-trabalho' ? 'Escolher outra pasta' : 'Abrir uma pasta que já tenho';
+  el.escolher.textContent = modo === 'liberar-trabalho' ? t('Escolher outra pasta') : t('Abrir uma pasta que já tenho');
   el.escolher.className = 'botao-sec';
   el.zero.className = 'botao'; // quem chega pela primeira vez não tem notas: começar do zero é o caminho principal
   el.liberar.hidden = modo !== 'liberar-trabalho';
@@ -213,17 +215,17 @@ function mostrarPortao(modo, nomePasta) {
   el.demo.hidden = modo === 'liberar-trabalho';
   el.zero.hidden = modo !== 'escolher-trabalho'; // criar notas exige poder gravar na pasta
   if (modo === 'liberar-trabalho') {
-    el.portaoTitulo.textContent = 'Pasta de trabalho';
-    el.portaoTexto.textContent = 'O navegador pede a permissão de novo a cada visita, por segurança. Um clique e as notas voltam.';
-    el.liberar.textContent = `Continuar de onde parei: ${nomePasta}`;
+    el.portaoTitulo.textContent = t('Pasta de trabalho');
+    el.portaoTexto.textContent = t('O navegador pede a permissão de novo a cada visita, por segurança. Um clique e as notas voltam.');
+    el.liberar.textContent = t('Continuar de onde parei: {nome}', { nome: nomePasta });
     el.liberar.focus();
   } else if (modo === 'sem-api') {
-    el.portaoTitulo.textContent = 'Para editar, use o Chrome ou o Edge';
+    el.portaoTitulo.textContent = t('Para editar, use o Chrome ou o Edge');
     el.escolher.hidden = true;
     el.portaoTexto.textContent =
-      'Este navegador só mostra as notas. Veja o exemplo ou abra uma pasta só para ler. Para escrever e gravar notas, abra este endereço no Chrome ou no Edge, no computador.';
+      t('Este navegador só mostra as notas. Veja o exemplo ou abra uma pasta só para ler. Para escrever e gravar notas, abra este endereço no Chrome ou no Edge, no computador.');
   } else {
-    el.portaoTitulo.textContent = 'Pasta de trabalho';
+    el.portaoTitulo.textContent = t('Pasta de trabalho');
     el.portaoTexto.textContent = '';
     el.zero.focus();
   }
@@ -312,7 +314,7 @@ async function escolherPasta(opcoes = {}) {
   } catch (erro) {
     if (erro.name === 'AbortError') return;
     el.portaoErro.textContent =
-      'O Chrome não deixou escolher a pasta por aqui. Tente de novo ou use “Abrir sem atualização automática”.';
+      t('O Chrome não deixou escolher a pasta por aqui. Tente de novo ou use “Abrir sem atualização automática”.');
     console.warn('[cerebro] escolher pasta:', erro);
   }
 }
@@ -323,9 +325,9 @@ el.zero.addEventListener('click', () => escolherPasta({ startIn: 'documents' }))
 el.copiarLink.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(location.href.split('#')[0]);
-    el.copiarLink.textContent = 'Link copiado';
+    el.copiarLink.textContent = t('Link copiado');
   } catch {
-    el.portaoErro.textContent = 'Não consegui copiar. Copie o endereço da barra do navegador.';
+    el.portaoErro.textContent = t('Não consegui copiar. Copie o endereço da barra do navegador.');
   }
 });
 const instalarApp = async () => {
@@ -342,7 +344,7 @@ document.getElementById('atualizar-btn').addEventListener('click', () => locatio
 el.liberar.addEventListener('click', async () => {
   try {
     if (await permissao(pendente, 'readwrite', true)) return conectarTrabalho(pendente);
-    el.portaoErro.textContent = 'Sem permissão, as notas não aparecem. Clique de novo e escolha “Permitir”.';
+    el.portaoErro.textContent = t('Sem permissão, as notas não aparecem. Clique de novo e escolha “Permitir”.');
   } catch (erro) {
     console.warn('[cerebro] liberar pasta:', erro);
     mostrarPortao('escolher-trabalho');
@@ -355,7 +357,7 @@ el.alternativa.addEventListener('change', async () => {
   const nomePasta = lista[0].webkitRelativePath.split('/')[0];
   const { notas, lixo: lixoLido } = await lerDeLista(lista);
   if (!notas.length) {
-    el.portaoErro.textContent = 'Nenhuma nota .md nessa pasta. Escolha uma pasta com notas.';
+    el.portaoErro.textContent = t('Nenhuma nota .md nessa pasta. Escolha uma pasta com notas.');
     return;
   }
   // O grafo agrupa por primeiro segmento: a pasta escolhida vira o único cérebro.
@@ -432,7 +434,7 @@ async function ciclo() {
     // Arquivo apagado ou renomeado no meio da leitura: mantém o grafo e tenta no próximo ciclo.
     if (!grafo) {
       mostrarPortao('escolher-trabalho');
-      el.portaoErro.textContent = 'Não consegui ler a pasta agora. Tente de novo.';
+      el.portaoErro.textContent = t('Não consegui ler a pasta agora. Tente de novo.');
     }
     return Boolean(grafo);
   } finally {
@@ -443,16 +445,16 @@ async function ciclo() {
 el.reler.addEventListener('click', () => ciclo());
 
 const textoEstado = () => {
-  if (!grafo) return 'Aguardando a pasta de trabalho…';
-  if (!grafo.nos.length) return leitura ? 'Nenhuma nota neste arquivo.' : 'Nenhuma nota ainda. Clique no buraco negro para começar, ou use o Menu.';
+  if (!grafo) return t('Aguardando a pasta de trabalho…');
+  if (!grafo.nos.length) return leitura ? t('Nenhuma nota neste arquivo.') : t('Nenhuma nota ainda. Clique no buraco negro para começar, ou use o Menu.');
   if (leitura) {
-    const quando = quandoExport ? ` Exportado em ${new Date(quandoExport).toLocaleDateString('pt-BR')}.` : ' Exemplo.';
-    return `Somente leitura. ${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}.${quando}`;
+    const quando = quandoExport ? t('Exportado em {data}.', { data: new Date(quandoExport).toLocaleDateString(LOCAL) }) : t('Exemplo.');
+    return `${t('Somente leitura.')} ${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}. ${quando}`;
   }
-  const resumo = `${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}, ${plural(grafo.cerebros.length, 'pasta', 'pastas')}. Atualizado às ${ultimaLeitura}.`;
+  const resumo = `${plural(grafo.nos.length, 'nota', 'notas')}, ${plural(grafo.links.length, 'ligação', 'ligações')}, ${plural(grafo.cerebros.length, 'pasta', 'pastas')}. ${t('Atualizado às {hora}.', { hora: ultimaLeitura })}`;
   return cena.mapa ? `${MODO_2D} ${resumo}` : resumo;
 };
-const MODO_2D = 'Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.';
+const MODO_2D = t('Modo 2D: arraste para andar, role para aproximar. M volta ao 3D.');
 
 // Registro de projetos: grava o primeiro (cada pasta já existente vira um projeto de mesmo nome) e entrega ao mapa os grupos.
 function montarProjetos() {
@@ -508,7 +510,7 @@ function salvarReg() {
     .then(() => gravarProjetos(alvo, reg))
     .catch((erro) => {
       console.warn('[cerebro] salvar projetos:', erro);
-      avisoSistemas('Não consegui salvar os projetos. Tente de novo.');
+      avisoSistemas(t('Não consegui salvar os projetos. Tente de novo.'));
     });
   return filaReg;
 }
@@ -541,7 +543,7 @@ function botaoSis(texto, classe, foco, aoClicar) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = classe;
-  b.textContent = texto;
+  b.textContent = t(texto);
   b.dataset.foco = foco;
   b.addEventListener('click', aoClicar);
   return b;
@@ -589,18 +591,18 @@ function linhaPasta(it) {
       if (lateralAberto()) fechar();
       cena.irPara(it.nome);
     });
-    ir.setAttribute('aria-label', aqui ? `Você está em ${it.nome}` : `Ir para ${it.nome}`);
+    ir.setAttribute('aria-label', aqui ? t('Você está em {nome}', { nome: it.nome }) : t('Ir para {nome}', { nome: it.nome }));
     acoes.append(ir);
   }
   if (!semApi && it.nome !== SOLTAS) {
     const mover = botaoSis('Mover', 'sis-ir', `mv:${it.nome}`, () => moverPasta(it.nome));
-    mover.setAttribute('aria-label', `Mover ${it.nome} para outro projeto`);
+    mover.setAttribute('aria-label', t('Mover {nome} para outro projeto', { nome: it.nome }));
     acoes.append(mover);
     const renomear = botaoSis('Renomear', 'sis-ir', `rn:${it.nome}`, () => renomearPastaDe(it.nome));
-    renomear.setAttribute('aria-label', `Renomear a pasta ${it.nome}`);
+    renomear.setAttribute('aria-label', t('Renomear a pasta {nome}', { nome: it.nome }));
     acoes.append(renomear);
     const excluir = botaoSis('Excluir', 'sis-x', `ex:${it.nome}`, () => excluirPastaDe(it.nome));
-    excluir.setAttribute('aria-label', `Excluir a pasta ${it.nome}`);
+    excluir.setAttribute('aria-label', t('Excluir a pasta {nome}', { nome: it.nome }));
     acoes.append(excluir);
     li.draggable = true;
     li.addEventListener('dragstart', (e) => {
@@ -618,7 +620,7 @@ function linhaPasta(it) {
     const o = it.origem;
     const parar = confirmando === o.id;
     const x = botaoSis(parar ? 'Parar?' : 'x', 'sis-x', `x:${o.id}`, () => pararDeCopiar(o));
-    const rotulo = parar ? `Confirmar: parar de copiar ${it.nome}` : `Parar de copiar ${it.nome}`;
+    const rotulo = parar ? t('Confirmar: parar de copiar {nome}', { nome: it.nome }) : t('Parar de copiar {nome}', { nome: it.nome });
     x.setAttribute('aria-label', rotulo);
     x.title = rotulo;
     acoes.append(x);
@@ -629,12 +631,12 @@ function linhaPasta(it) {
       const selo = document.createElement('span');
       selo.className = 'selo';
       selo.textContent = plural(div, 'divergente', 'divergentes');
-      selo.title = 'Notas que mudaram na origem e na cópia; a cópia foi mantida.';
+      selo.title = t('Notas que mudaram na origem e na cópia; a cópia foi mantida.');
       extras.push(selo);
     }
     if (semPermissao.includes(o.id)) {
       const lib = botaoSis('Liberar', 'sis-liberar', `lib:${o.id}`, () => liberarOrigem(o));
-      lib.setAttribute('aria-label', `Liberar a pasta ${it.nome}`);
+      lib.setAttribute('aria-label', t('Liberar a pasta {nome}', { nome: it.nome }));
       extras.push(lib);
     }
     if (extras.length) {
@@ -665,15 +667,15 @@ function blocoProjeto(g) {
       if (lateralAberto()) fechar();
       cena.irPara(alvo);
     });
-    ir.setAttribute('aria-label', aqui ? `Você está em ${g.nome}` : `Ir para o projeto ${g.nome}`);
+    ir.setAttribute('aria-label', aqui ? t('Você está em {nome}', { nome: g.nome }) : t('Ir para o projeto {nome}', { nome: g.nome }));
     topo.append(ir);
   }
   if (g.id !== SEM_PROJETO && !leitura) {
     const rn = botaoSis('Renomear', 'sis-ir', `rnp:${g.id}`, () => renomearProjeto(g));
-    rn.setAttribute('aria-label', `Renomear o projeto ${g.nome}`);
+    rn.setAttribute('aria-label', t('Renomear o projeto {nome}', { nome: g.nome }));
     topo.append(rn);
     const ex = botaoSis('Excluir', 'sis-x', `exp:${g.id}`, () => excluirProjeto(g));
-    ex.setAttribute('aria-label', `Excluir o projeto ${g.nome}`);
+    ex.setAttribute('aria-label', t('Excluir o projeto {nome}', { nome: g.nome }));
     topo.append(ex);
   }
   const ul = document.createElement('ul');
@@ -752,14 +754,14 @@ async function pararDeCopiar(origem) {
     avisoSistemas('');
   } catch (erro) {
     console.warn('[cerebro] parar de copiar:', erro);
-    avisoSistemas('Não consegui salvar a lista. Tente de novo.');
+    avisoSistemas(t('Não consegui salvar a lista. Tente de novo.'));
   }
   renderSistemas();
 }
 
 async function liberarOrigem(origem) {
   if (await permissao(origem.alca, 'read', true)) await ciclo();
-  else avisoSistemas('Sem permissão para ler essa pasta. Clique em Liberar e escolha “Permitir”.');
+  else avisoSistemas(t('Sem permissão para ler essa pasta. Clique em Liberar e escolha “Permitir”.'));
 }
 
 // ---- Adicionar pasta
@@ -805,23 +807,23 @@ async function adicionarPasta() {
   try {
     alca = await showDirectoryPicker({ id: 'origem', mode: 'read' });
   } catch (erro) {
-    if (erro?.name !== 'AbortError') avisoSistemas('O Chrome não deixou escolher essa pasta.');
+    if (erro?.name !== 'AbortError') avisoSistemas(t('O Chrome não deixou escolher essa pasta.'));
     return;
   }
   try {
-    if (await alca.isSameEntry(trabalho)) return avisoSistemas('Essa é a própria pasta de trabalho.');
-    if ((await trabalho.resolve(alca)) !== null) return avisoSistemas('Essa pasta já está dentro da pasta de trabalho.');
-    if ((await alca.resolve(trabalho)) !== null) return avisoSistemas('Essa pasta contém a pasta de trabalho.');
-    for (const o of origens) if (await o.alca.isSameEntry(alca)) return avisoSistemas('Essa pasta já foi adicionada.');
+    if (await alca.isSameEntry(trabalho)) return avisoSistemas(t('Essa é a própria pasta de trabalho.'));
+    if ((await trabalho.resolve(alca)) !== null) return avisoSistemas(t('Essa pasta já está dentro da pasta de trabalho.'));
+    if ((await alca.resolve(trabalho)) !== null) return avisoSistemas(t('Essa pasta contém a pasta de trabalho.'));
+    for (const o of origens) if (await o.alca.isSameEntry(alca)) return avisoSistemas(t('Essa pasta já foi adicionada.'));
 
     const usados = new Set(origens.map((o) => o.subpasta));
     for await (const [nome] of trabalho.entries()) usados.add(nome);
     const subpasta = nomeUnico(alca.name, usados);
     // O projeto é escolhido na hora; cancelar aqui desiste de adicionar a pasta.
     const projeto = await perguntar({
-      titulo: `Em que projeto fica ${subpasta}?`,
-      texto: 'Cada projeto é um buraco negro; as pastas dele giram em volta. Dá para mudar depois.',
-      ok: 'Adicionar pasta',
+      titulo: t('Em que projeto fica {nome}?', { nome: subpasta }),
+      texto: t('Cada projeto é um buraco negro; as pastas dele giram em volta. Dá para mudar depois.'),
+      ok: t('Adicionar pasta'),
       montar: (corpo) => campoProjeto(corpo),
     });
     if (!projeto) return;
@@ -830,13 +832,13 @@ async function adicionarPasta() {
     origens = nova;
     reg.pastas[subpasta] = resolverProjeto(projeto);
     await salvarReg();
-    el.estado.textContent = 'Copiando…';
+    el.estado.textContent = t('Copiando…');
     while (lendo) await dormir(150);
     await ciclo();
     if (grafo?.cerebros.some((c) => c.nome === subpasta)) cena.irPara(subpasta);
   } catch (erro) {
     console.warn('[cerebro] adicionar pasta:', erro);
-    avisoSistemas('Não consegui adicionar essa pasta. Tente de novo.');
+    avisoSistemas(t('Não consegui adicionar essa pasta. Tente de novo.'));
     el.estado.textContent = textoEstado();
   }
 }
@@ -849,7 +851,7 @@ function rotulado(texto, controle) {
   const l = document.createElement('label');
   l.className = 'campo';
   const s = document.createElement('span');
-  s.textContent = texto;
+  s.textContent = t(texto);
   l.append(s, controle);
   return l;
 }
@@ -874,10 +876,10 @@ function criarEntrada(max, area = false) {
 const NOVO = '__novo';
 function campoProjeto(corpo, { atual = null, rotulo = 'Projeto', padrao = '' } = {}) {
   const vis = projetosVisiveis();
-  const sel = criarSelect([...vis.map((p) => ({ valor: p.id, texto: p.nome })), { valor: NOVO, texto: 'Novo projeto…' }]);
+  const sel = criarSelect([...vis.map((p) => ({ valor: p.id, texto: p.nome })), { valor: NOVO, texto: t('Novo projeto…') }]);
   const nome = criarEntrada(60);
   const linhaSel = rotulado(rotulo, sel);
-  const linhaNome = rotulado('Nome do projeto', nome);
+  const linhaNome = rotulado(t('Nome do projeto'), nome);
   sel.value = vis.some((p) => p.id === atual) ? atual : vis.length ? vis[0].id : NOVO;
   linhaSel.hidden = !vis.length; // sem projeto nenhum, só pede o nome do primeiro
   const alternar = () => (linhaNome.hidden = sel.value !== NOVO);
@@ -888,7 +890,7 @@ function campoProjeto(corpo, { atual = null, rotulo = 'Projeto', padrao = '' } =
   return () => {
     if (sel.value !== NOVO) return { valor: { id: sel.value } };
     const n = nome.value.replace(/\s+/g, ' ').trim();
-    return n ? { valor: { novoNome: n } } : { erro: 'Dê um nome ao projeto.', foco: nome };
+    return n ? { valor: { novoNome: n } } : { erro: t('Dê um nome ao projeto.'), foco: nome };
   };
 }
 
@@ -933,7 +935,7 @@ function perguntar({ titulo, texto = '', ok = 'Confirmar', perigo = false, semCa
     el.dlgTexto.textContent = texto;
     el.dlgTexto.hidden = !texto;
     el.dlgErro.textContent = '';
-    el.dlgOk.textContent = ok;
+    el.dlgOk.textContent = t(ok);
     el.dlgOk.classList.toggle('perigo', perigo);
     el.dlgCancelar.hidden = semCancelar;
     el.dlgCampos.replaceChildren();
@@ -980,7 +982,7 @@ function atualizarFaixa() {
     document.documentElement.style.removeProperty('--faixa');
     return;
   }
-  el.faixaTexto.textContent = `Pasta nova: ${nome}${lista.length > 1 ? ` (mais ${lista.length - 1} depois)` : ''}. Escolha o projeto dela.`;
+  el.faixaTexto.textContent = t('Pasta nova: {nome}{mais}. Escolha o projeto dela.', { nome, mais: lista.length > 1 ? ` (${t('mais {n} depois', { n: lista.length - 1 })})` : '' });
   faixaLer = campoProjeto(el.faixaCampos);
   medirFaixa();
 }
@@ -1006,8 +1008,8 @@ el.faixaOk.addEventListener('click', () => {
 // ---- Mover pasta para outro projeto (botão; o arrastar fica na lista)
 async function moverPasta(nome) {
   const r = await perguntar({
-    titulo: `Mover ${nome}`,
-    texto: 'Só muda o agrupamento no mapa. Nenhum arquivo é movido.',
+    titulo: t('Mover {nome}', { nome }),
+    texto: t('Só muda o agrupamento no mapa. Nenhum arquivo é movido.'),
     ok: 'Mover',
     montar: (corpo) => campoProjeto(corpo, { atual: projetoDe(reg, nome), rotulo: 'Projeto' }),
   });
@@ -1023,19 +1025,19 @@ async function novoCerebro({ primeira = false } = {}) {
   if (!trabalho || semApi) return;
   avisoSistemas('');
   const r = await perguntar({
-    titulo: primeira ? 'Sua primeira pasta de notas' : 'Criar pasta nova',
+    titulo: primeira ? t('Sua primeira pasta de notas') : t('Criar pasta nova'),
     texto: primeira
-      ? 'Escolha um nome para a primeira pasta de notas e para o projeto dela (o projeto vira um buraco negro). Já deixei sugestões: é só clicar em Criar. Dá para trocar os nomes depois.'
-      : 'Cria uma pasta nova na pasta de trabalho, com a nota principal dentro.',
+      ? t('Escolha um nome para a primeira pasta de notas e para o projeto dela (o projeto vira um buraco negro). Já deixei sugestões: é só clicar em Criar. Dá para trocar os nomes depois.')
+      : t('Cria uma pasta nova na pasta de trabalho, com a nota principal dentro.'),
     ok: 'Criar',
     montar: (corpo) => {
       const nome = criarEntrada(80);
-      if (primeira) nome.value = 'Minhas notas';
-      corpo.append(rotulado('Nome da pasta', nome));
-      const lerProjeto = campoProjeto(corpo, { padrao: primeira ? 'Meu projeto' : '' });
+      if (primeira) nome.value = t('Minhas notas');
+      corpo.append(rotulado(t('Nome da pasta'), nome));
+      const lerProjeto = campoProjeto(corpo, { padrao: primeira ? t('Meu projeto') : '' });
       return () => {
         const n = nomeDeArquivo(nome.value);
-        if (!n) return { erro: 'Dê um nome à pasta.', foco: nome };
+        if (!n) return { erro: t('Dê um nome à pasta.'), foco: nome };
         const p = lerProjeto();
         return p.erro ? p : { valor: { nome: n, projeto: p.valor } };
       };
@@ -1058,10 +1060,10 @@ async function novoCerebro({ primeira = false } = {}) {
     await esperarLeitura();
     await ciclo();
     if (grafo?.cerebros.some((c) => c.nome === sub)) cena.irPara(sub);
-    avisoSistemas(primeira ? `Pasta ${sub} criada. Use o Menu, Nova nota, para escrever.` : `Pasta ${sub} criada.`, true);
+    avisoSistemas(primeira ? t('Pasta {sub} criada. Use o Menu, Nova nota, para escrever.', { sub }) : t('Pasta {sub} criada.', { sub }), true);
   } catch (erro) {
     console.warn('[cerebro] novo cérebro:', erro);
-    avisoSistemas('Não consegui criar a pasta. Tente de novo.');
+    avisoSistemas(t('Não consegui criar a pasta. Tente de novo.'));
   }
 }
 
@@ -1070,17 +1072,17 @@ async function abrirInicio() {
   if (!trabalho || semApi || leitura || grafo?.nos.length) return;
   let acao = null;
   await perguntar({
-    titulo: 'Por onde começar?',
-    texto: 'O mapa está vazio. Escolha uma opção.',
+    titulo: t('Por onde começar?'),
+    texto: t('O mapa está vazio. Escolha uma opção.'),
     ok: 'Fechar',
     semCancelar: true,
     montar: (corpo) => {
       const lista = document.createElement('div');
       lista.className = 'dlg-campos';
       const opcoes = [
-        ['primeira', 'Criar a primeira pasta de notas'],
-        ['existente', 'Adicionar uma pasta de notas que já tenho'],
-        ['trocar', 'Escolher outra pasta de trabalho'],
+        ['primeira', t('Criar a primeira pasta de notas')],
+        ['existente', t('Adicionar uma pasta de notas que já tenho')],
+        ['trocar', t('Escolher outra pasta de trabalho')],
       ];
       for (const [id, texto] of opcoes) {
         const b = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: texto });
@@ -1108,10 +1110,10 @@ async function gravarNotas(pasta, notas) {
     for (const n of notas) feitas.push(await gravarNotaNova(trabalho, pasta, n.nome, n.texto));
     await esperarLeitura();
     await ciclo();
-    avisoSistemas(feitas.length === 1 ? `Nota criada em ${feitas[0]}.` : `${feitas.length} notas criadas.`, true);
+    avisoSistemas(feitas.length === 1 ? t('Nota criada em {caminho}.', { caminho: feitas[0] }) : t('{n} notas criadas.', { n: feitas.length }), true);
   } catch (erro) {
     console.warn('[cerebro] gravar nota:', erro);
-    avisoSistemas('Não consegui gravar. Tente de novo.');
+    avisoSistemas(t('Não consegui gravar. Tente de novo.'));
   }
 }
 
@@ -1119,18 +1121,18 @@ async function novaNota() {
   if (!trabalho || semApi) return;
   avisoSistemas('');
   const r = await perguntar({
-    titulo: 'Nova nota',
-    texto: 'Escolha onde a nota fica. Ela é gravada na pasta de trabalho; as pastas originais não mudam.',
-    ok: 'Criar nota',
+    titulo: t('Nova nota'),
+    texto: t('Escolha onde a nota fica. Ela é gravada na pasta de trabalho; as pastas originais não mudam.'),
+    ok: t('Criar nota'),
     montar: (corpo) => {
       const lerDestino = campoDestino(corpo);
       const titulo = criarEntrada(80);
       const texto = criarEntrada(200000, true);
-      corpo.append(rotulado('Título', titulo), rotulado('Texto', texto));
+      corpo.append(rotulado(t('Título'), titulo), rotulado(t('Texto'), texto));
       return () => {
-        const t = titulo.value.replace(/\s+/g, ' ').trim();
-        if (!nomeDeArquivo(t)) return { erro: 'Dê um título à nota.', foco: titulo };
-        return { valor: { pasta: lerDestino().valor, titulo: t, texto: texto.value } };
+        const nomeNota = titulo.value.replace(/\s+/g, ' ').trim();
+        if (!nomeDeArquivo(nomeNota)) return { erro: t('Dê um título à nota.'), foco: titulo };
+        return { valor: { pasta: lerDestino().valor, titulo: nomeNota, texto: texto.value } };
       };
     },
   });
@@ -1144,10 +1146,10 @@ async function inserirMd() {
   try {
     alcas = await showOpenFilePicker({
       multiple: true,
-      types: [{ description: 'Notas em Markdown', accept: { 'text/markdown': ['.md'] } }],
+      types: [{ description: t('Notas em Markdown'), accept: { 'text/markdown': ['.md'] } }],
     });
   } catch (erro) {
-    if (erro?.name !== 'AbortError') avisoSistemas('O Chrome não deixou escolher o arquivo.');
+    if (erro?.name !== 'AbortError') avisoSistemas(t('O Chrome não deixou escolher o arquivo.'));
     return;
   }
   const arquivos = [];
@@ -1160,12 +1162,12 @@ async function inserirMd() {
     }
   } catch (erro) {
     console.warn('[cerebro] ler .md:', erro);
-    return avisoSistemas('Não consegui ler o arquivo.');
+    return avisoSistemas(t('Não consegui ler o arquivo.'));
   }
-  if (!arquivos.length) return avisoSistemas(`${grandes.join(', ')}: passa de 2 MB, não inseri.`);
+  if (!arquivos.length) return avisoSistemas(t('{arquivos}: passa de 2 MB, não inseri.', { arquivos: grandes.join(', ') }));
   const r = await perguntar({
-    titulo: arquivos.length === 1 ? `Importar ${arquivos[0].nome}` : `Importar ${arquivos.length} arquivos`,
-    texto: `Escolha onde ficam. O arquivo original não é alterado.${grandes.length ? ` Não entram por passar de 2 MB: ${grandes.join(', ')}.` : ''}`,
+    titulo: arquivos.length === 1 ? t('Importar {nome}', { nome: arquivos[0].nome }) : t('Importar {n} arquivos', { n: arquivos.length }),
+    texto: t('Escolha onde ficam. O arquivo original não é alterado.') + (grandes.length ? ` ${t('Não entram por passar de 2 MB: {arquivos}.', { arquivos: grandes.join(', ') })}` : ''),
     ok: 'Importar',
     montar: campoDestino,
   });
@@ -1182,7 +1184,7 @@ function atualizarPainelNotas() {
   el.notasC.hidden = !c;
   document.body.classList.toggle('notas-c-aberto', Boolean(c));
   if (!c) return;
-  el.notasCTitulo.textContent = `Notas de ${c.nome}`;
+  el.notasCTitulo.textContent = t('Notas de {nome}', { nome: c.nome });
   const nos = grafo.nos
     .filter((n) => n.cerebro === c.nome && !n.virtual)
     .sort((a, b) => grau(b) - grau(a) || a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -1224,7 +1226,7 @@ function preencherLista(ul, ids) {
   if (!nos.length) {
     const li = document.createElement('li');
     li.className = 'vazio';
-    li.textContent = 'Nenhuma';
+    li.textContent = t('Nenhuma');
     ul.append(li);
   }
 }
@@ -1233,12 +1235,12 @@ function preencherLista(ul, ids) {
 function idadeCurta(quando) {
   if (!quando) return '';
   const dias = Math.max(0, Math.floor((Date.now() - quando) / 86400000));
-  if (dias < 1) return 'hoje';
-  if (dias < 31) return `há ${plural(dias, 'dia', 'dias')}`;
-  if (dias < 365) return `há ${plural(Math.floor(dias / 30), 'mês', 'meses')}`;
-  return `há ${plural(Math.floor(dias / 365), 'ano', 'anos')}`;
+  if (dias < 1) return t('hoje');
+  if (dias < 31) return t('há {tempo}', { tempo: plural(dias, 'dia', 'dias') });
+  if (dias < 365) return t('há {tempo}', { tempo: plural(Math.floor(dias / 30), 'mês', 'meses') });
+  return t('há {tempo}', { tempo: plural(Math.floor(dias / 365), 'ano', 'anos') });
 }
-const idadeTexto = (quando) => (quando ? ` (alterada ${idadeCurta(quando)})` : '');
+const idadeTexto = (quando) => (quando ? ` ${t('(alterada {quando})', { quando: idadeCurta(quando) })}` : '');
 
 function preencherPainel(no) {
   const editavel = !no.virtual && !semApi;
@@ -1249,24 +1251,24 @@ function preencherPainel(no) {
   el.baixar.hidden = no.virtual;
   rotuloCentro(no);
   avisoPainel('');
-  el.caminho.textContent = no.virtual ? `Pasta ${no.partes.join('/')}` : `${no.id}${idadeTexto(no.quando)}`;
+  el.caminho.textContent = no.virtual ? t('Pasta {nome}', { nome: no.partes.join('/') }) : `${no.id}${idadeTexto(no.quando)}`;
   el.titulo.textContent = no.nome;
   el.tags.replaceChildren(
-    ...no.tags.map((t) => {
+    ...no.tags.map((tag) => {
       const li = document.createElement('li');
-      li.textContent = t;
+      li.textContent = tag;
       return li;
     }),
   );
   if (no.meta?.atualizado && typeof no.meta.atualizado === 'string') {
     const li = document.createElement('li');
     li.className = 'data';
-    li.textContent = `atualizado ${no.meta.atualizado}`;
+    li.textContent = t('atualizado {data}', { data: no.meta.atualizado });
     el.tags.append(li);
   }
   if (no.virtual) {
     const p = document.createElement('p');
-    p.textContent = `Núcleo da pasta ${no.nome}: reúne ${no.sistema.planetas.length} notas que não têm uma nota principal.`;
+    p.textContent = t('Núcleo da pasta {nome}: reúne {n} notas que não têm uma nota principal.', { nome: no.nome, n: no.sistema.planetas.length });
     el.texto.replaceChildren(p);
     preencherLista(el.saem, no.sistema.planetas.map((n) => n.id));
     el.entram.replaceChildren();
@@ -1319,10 +1321,10 @@ el.texto.addEventListener('click', (e) => {
 // ---- Renomear projeto, pasta e nota; editar o texto da nota (tudo só na pasta de trabalho)
 const avisoPainel = (texto) => (el.pAviso.textContent = texto);
 const MSG_ERRO = {
-  existe: 'Já existe algo com esse nome ali. Escolha outro.',
-  vazio: 'Dê um nome.',
-  mudou: 'A nota mudou no disco enquanto você editava. Copie seu texto, cancele e edite de novo.',
-  sumiu: 'A nota não existe mais.',
+  existe: t('Já existe algo com esse nome ali. Escolha outro.'),
+  vazio: t('Dê um nome.'),
+  mudou: t('A nota mudou no disco enquanto você editava. Copie seu texto, cancele e edite de novo.'),
+  sumiu: t('A nota não existe mais.'),
 };
 
 function campoNome(corpo, rotulo, atual, max, validar) {
@@ -1332,7 +1334,7 @@ function campoNome(corpo, rotulo, atual, max, validar) {
   setTimeout(() => i.select(), 0);
   return () => {
     const v = i.value.replace(/\s+/g, ' ').trim();
-    if (!v) return { erro: 'Dê um nome.', foco: i };
+    if (!v) return { erro: t('Dê um nome.'), foco: i };
     const erro = validar?.(v);
     return erro ? { erro, foco: i } : { valor: v };
   };
@@ -1342,13 +1344,13 @@ async function renomearProjeto(g) {
   const p = reg.projetos.find((x) => x.id === g.id);
   if (!p) return;
   const r = await perguntar({
-    titulo: `Renomear projeto ${p.nome}`,
-    texto: 'Só o nome do projeto muda; nenhuma pasta é mexida.',
+    titulo: t('Renomear projeto {nome}', { nome: p.nome }),
+    texto: t('Só o nome do projeto muda; nenhuma pasta é mexida.'),
     ok: 'Renomear',
     montar: (corpo) =>
-      campoNome(corpo, 'Novo nome', p.nome, 60, (v) =>
+      campoNome(corpo, t('Novo nome'), p.nome, 60, (v) =>
         v.toLowerCase() === NOME_SEM_PROJETO.toLowerCase() || reg.projetos.some((x) => x.id !== p.id && x.nome.toLowerCase() === v.toLowerCase())
-          ? 'Já existe um projeto com esse nome.'
+          ? t('Já existe um projeto com esse nome.')
           : null,
       ),
   });
@@ -1374,10 +1376,10 @@ async function renomearPastaDe(nome) {
   avisoSistemas('');
   const origem = origens.find((o) => o.subpasta === nome);
   const r = await perguntar({
-    titulo: `Renomear pasta ${nome}`,
-    texto: `A pasta muda de nome na pasta de trabalho e os links com o nome dela nas notas são ajustados.${origem ? ' A cópia continua ligada à pasta original, que não é alterada.' : ''}`,
+    titulo: t('Renomear pasta {nome}', { nome }),
+    texto: t('A pasta muda de nome na pasta de trabalho e os links com o nome dela nas notas são ajustados.') + (origem ? ` ${t('A cópia continua ligada à pasta original, que não é alterada.')}` : ''),
     ok: 'Renomear',
-    montar: (corpo) => campoNome(corpo, 'Novo nome', nome, 80, (v) => (nomeDeArquivo(v) ? null : 'Esse nome não serve para pasta.')),
+    montar: (corpo) => campoNome(corpo, t('Novo nome'), nome, 80, (v) => (nomeDeArquivo(v) ? null : t('Esse nome não serve para pasta.'))),
   });
   if (!r || r === nome) return;
   let novo = null;
@@ -1415,12 +1417,12 @@ async function renomearPastaDe(nome) {
     });
   } catch (erro) {
     console.warn('[cerebro] renomear pasta:', erro);
-    avisoSistemas(MSG_ERRO[erro?.codigo] ?? 'Não consegui renomear a pasta. Tente de novo.');
+    avisoSistemas(MSG_ERRO[erro?.codigo] ?? t('Não consegui renomear a pasta. Tente de novo.'));
     return;
   }
   await ciclo();
   if (grafo?.cerebros.some((c) => c.nome === novo)) cena.irPara(novo);
-  avisoSistemas(`Pasta renomeada para ${novo}.`, true);
+  avisoSistemas(t('Pasta renomeada para {novo}.', { novo }), true);
 }
 
 async function renomearNotaAberta() {
@@ -1428,10 +1430,10 @@ async function renomearNotaAberta() {
   if (!no || no.virtual || semApi || pendeSaida(renomearNotaAberta)) return;
   avisoPainel('');
   const r = await perguntar({
-    titulo: `Renomear nota ${no.nome}`,
-    texto: 'O arquivo muda de nome e os links [[assim]] nas outras notas são ajustados.',
+    titulo: t('Renomear nota {nome}', { nome: no.nome }),
+    texto: t('O arquivo muda de nome e os links [[assim]] nas outras notas são ajustados.'),
     ok: 'Renomear',
-    montar: (corpo) => campoNome(corpo, 'Novo nome', no.nome, 80, (v) => (nomeDeArquivo(v) ? null : 'Esse nome não serve para arquivo.')),
+    montar: (corpo) => campoNome(corpo, t('Novo nome'), no.nome, 80, (v) => (nomeDeArquivo(v) ? null : t('Esse nome não serve para arquivo.'))),
   });
   if (!r || r === no.nome) return;
   const antigoId = no.id;
@@ -1461,11 +1463,11 @@ async function renomearNotaAberta() {
     });
   } catch (erro) {
     console.warn('[cerebro] renomear nota:', erro);
-    return avisoPainel(MSG_ERRO[erro?.codigo] ?? 'Não consegui renomear. Tente de novo.');
+    return avisoPainel(MSG_ERRO[erro?.codigo] ?? t('Não consegui renomear. Tente de novo.'));
   }
   await ciclo();
   if (grafo?.porId.has(novoId)) abrir(novoId);
-  avisoPainel(ajustadas ? `Renomeada. ${plural(ajustadas, 'nota teve', 'notas tiveram')} links ajustados.` : 'Renomeada.');
+  avisoPainel(ajustadas ? t('Renomeada. Links ajustados em {notas}.', { notas: plural(ajustadas, 'nota', 'notas') }) : t('Renomeada.'));
 }
 
 function iniciarEdicao() {
@@ -1476,9 +1478,9 @@ function iniciarEdicao() {
   const area = criarEntrada(2000000, true);
   area.className = 'pedido editor';
   area.value = nota.texto;
-  area.setAttribute('aria-label', `Texto de ${no.nome}`);
-  const salvar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao', textContent: 'Salvar' });
-  const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: 'Cancelar' });
+  area.setAttribute('aria-label', t('Texto de {nome}', { nome: no.nome }));
+  const salvar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao', textContent: t('Salvar') });
+  const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: t('Cancelar') });
   const linha = document.createElement('div');
   linha.className = 'editor-botoes';
   linha.append(salvar, cancelar);
@@ -1523,8 +1525,8 @@ addEventListener('beforeunload', (e) => {
 function pendeSaida(retomar) {
   if (!modoEdicao || edicao.area.value === edicao.original) return false;
   perguntar({
-    titulo: 'Descartar as alterações?',
-    texto: 'A nota tem alterações que ainda não foram salvas.',
+    titulo: t('Descartar as alterações?'),
+    texto: t('A nota tem alterações que ainda não foram salvas.'),
     ok: 'Descartar',
     perigo: true,
     montar: () => () => ({ valor: true }),
@@ -1545,16 +1547,16 @@ async function salvarEdicao() {
     sairEdicao(false);
     await ciclo();
     if (grafo?.porId.has(abertoId)) preencherPainel(grafo.porId.get(abertoId));
-    avisoPainel('Salva.');
+    avisoPainel(t('Salva.'));
   } catch (erro) {
     console.warn('[cerebro] salvar nota:', erro);
     e.salvar.disabled = false;
     if (erro?.codigo === 'mudou') {
       e.esperado = undefined;
-      e.salvar.textContent = 'Sobrescrever';
-      return avisoPainel('A nota mudou no disco enquanto você editava. Sobrescrever grava o seu texto por cima; Cancelar mostra a versão do disco.');
+      e.salvar.textContent = t('Sobrescrever');
+      return avisoPainel(t('A nota mudou no disco enquanto você editava. Sobrescrever grava o seu texto por cima; Cancelar mostra a versão do disco.'));
     }
-    avisoPainel(MSG_ERRO[erro?.codigo] ?? 'Não consegui salvar. Tente de novo.');
+    avisoPainel(MSG_ERRO[erro?.codigo] ?? t('Não consegui salvar. Tente de novo.'));
   }
 }
 
@@ -1588,13 +1590,13 @@ function alternarCentro() {
   else proj.centro = no.id;
   salvarReg();
   remontar();
-  avisoPainel(proj.centro ? `Agora é o centro do projeto ${proj.nome}.` : 'Voltou ao centro automático (nota com a tag indice).');
+  avisoPainel(proj.centro ? t('Agora é o centro do projeto {nome}.', { nome: proj.nome }) : t('Voltou ao centro automático (nota com a tag indice).'));
 }
 
 function rotuloCentro(no) {
   const proj = projetoDaNota(no);
   el.centro.hidden = !proj || semApi || no.virtual;
-  el.centro.textContent = proj?.centro === no.id ? 'Tirar do centro' : 'Centro do projeto';
+  el.centro.textContent = proj?.centro === no.id ? t('Tirar do centro') : t('Centro do projeto');
 }
 
 async function moverNotaAberta() {
@@ -1602,8 +1604,8 @@ async function moverNotaAberta() {
   if (!no || no.virtual || semApi || pendeSaida(moverNotaAberta)) return;
   avisoPainel('');
   const r = await perguntar({
-    titulo: `Mover ${no.nome}`,
-    texto: 'Escolha o projeto e a pasta de destino. A nota vai para a raiz da pasta e os links com caminho são ajustados.',
+    titulo: t('Mover {nome}', { nome: no.nome }),
+    texto: t('Escolha o projeto e a pasta de destino. A nota vai para a raiz da pasta e os links com caminho são ajustados.'),
     ok: 'Mover',
     montar: (corpo) => campoDestino(corpo, no.cerebro),
   });
@@ -1633,12 +1635,12 @@ async function moverNotaAberta() {
     });
   } catch (erro) {
     console.warn('[cerebro] mover nota:', erro);
-    return avisoPainel(MSG_ERRO[erro?.codigo] ?? 'Não consegui mover. Tente de novo.');
+    return avisoPainel(MSG_ERRO[erro?.codigo] ?? t('Não consegui mover. Tente de novo.'));
   }
-  if (novoId === antigoId) return avisoPainel('A nota já está nessa pasta.');
+  if (novoId === antigoId) return avisoPainel(t('A nota já está nessa pasta.'));
   await ciclo();
   if (grafo?.porId.has(novoId)) abrir(novoId);
-  avisoPainel(ajustadas ? `Movida. ${plural(ajustadas, 'nota teve', 'notas tiveram')} links ajustados.` : 'Movida.');
+  avisoPainel(ajustadas ? t('Movida. Links ajustados em {notas}.', { notas: plural(ajustadas, 'nota', 'notas') }) : t('Movida.'));
 }
 
 el.centro.addEventListener('click', alternarCentro);
@@ -1652,7 +1654,7 @@ async function excluirNotaAberta() {
   const no = grafo?.porId.get(abertoId);
   if (!no || no.virtual || semApi || pendeSaida(excluirNotaAberta)) return;
   avisoPainel('');
-  const sim = await confirmar(`Excluir ${no.nome}?`, 'O arquivo sai da pasta de trabalho e vai para a Lixeira (Menu), de onde dá para restaurar. Links para ela ficam quebrados.');
+  const sim = await confirmar(t('Excluir {nome}?', { nome: no.nome }), t('O arquivo sai da pasta de trabalho e vai para a Lixeira (Menu), de onde dá para restaurar. Links para ela ficam quebrados.'));
   if (!sim) return;
   try {
     await comPausa(async () => {
@@ -1662,10 +1664,10 @@ async function excluirNotaAberta() {
     });
   } catch (erro) {
     console.warn('[cerebro] excluir nota:', erro);
-    return avisoPainel(MSG_ERRO[erro?.codigo] ?? 'Não consegui excluir. Tente de novo.');
+    return avisoPainel(MSG_ERRO[erro?.codigo] ?? t('Não consegui excluir. Tente de novo.'));
   }
   await ciclo();
-  avisoSistemas(`Nota ${no.nome} excluída. Para desfazer: Menu, Lixeira.`, true);
+  avisoSistemas(t('Nota {nome} excluída. Para desfazer: Menu, Lixeira.', { nome: no.nome }), true);
 }
 
 async function excluirPastaDe(nome) {
@@ -1674,8 +1676,9 @@ async function excluirPastaDe(nome) {
   const origem = origens.find((o) => o.subpasta === nome);
   const qtd = grafo?.cerebros.find((c) => c.nome === nome)?.notas ?? 0;
   const sim = await confirmar(
-    `Excluir a pasta ${nome}?`,
-    `A pasta e ${plural(qtd, 'nota', 'notas')} saem da pasta de trabalho e vão para a Lixeira (Menu), de onde dá para restaurar.${origem ? ' A pasta original não é alterada e a cópia automática dela para.' : ''}`,
+    t('Excluir a pasta {nome}?', { nome }),
+    t('A pasta e {notas} saem da pasta de trabalho e vão para a Lixeira (Menu), de onde dá para restaurar.', { notas: plural(qtd, 'nota', 'notas') }) +
+      (origem ? ` ${t('A pasta original não é alterada e a cópia automática dela para.')}` : ''),
   );
   if (!sim) return;
   try {
@@ -1697,17 +1700,17 @@ async function excluirPastaDe(nome) {
     });
   } catch (erro) {
     console.warn('[cerebro] excluir pasta:', erro);
-    return avisoSistemas(MSG_ERRO[erro?.codigo] ?? 'Não consegui excluir a pasta. Tente de novo.');
+    return avisoSistemas(MSG_ERRO[erro?.codigo] ?? t('Não consegui excluir a pasta. Tente de novo.'));
   }
   await ciclo();
-  avisoSistemas(`Pasta ${nome} excluída. Para desfazer: Menu, Lixeira.`, true);
+  avisoSistemas(t('Pasta {nome} excluída. Para desfazer: Menu, Lixeira.', { nome }), true);
 }
 
 // Excluir projeto só desfaz o agrupamento: nenhuma pasta é apagada; elas pedem um novo projeto na faixa do topo.
 async function excluirProjeto(g) {
   const sim = await confirmar(
-    `Excluir o projeto ${g.nome}?`,
-    `As ${plural(g.pastas.length, 'pasta', 'pastas')} dele não são apagadas: ficam sem projeto até você escolher outro.`,
+    t('Excluir o projeto {nome}?', { nome: g.nome }),
+    t('As {pastas} dele não são apagadas: ficam sem projeto até você escolher outro.', { pastas: plural(g.pastas.length, 'pasta', 'pastas') }),
   );
   if (!sim) return;
   reg.projetos = reg.projetos.filter((p) => p.id !== g.id);
@@ -1722,42 +1725,19 @@ el.excluir.addEventListener('click', excluirNotaAberta);
 async function copiarTexto(botao, texto, rotulo, aoFalhar) {
   try {
     await navigator.clipboard.writeText(texto);
-    botao.textContent = 'Copiado';
+    botao.textContent = t('Copiado');
   } catch {
     aoFalhar?.();
-    botao.textContent = 'Use Ctrl+C';
+    botao.textContent = t('Use Ctrl+C');
   }
   setTimeout(() => (botao.textContent = rotulo), 2500);
 }
 
 // Pedido para a IA: leva o nome da pasta e o que já existe, para ela não procurar o arquivo nem adivinhar a pasta; a tarefa a pessoa escreve no fim.
 function instrucoesIA() {
-  const nome = trabalho?.name ? `“${trabalho.name}”` : 'que a pessoa escolheu na Singularidade';
-  const pastas = grafo?.cerebros?.length ? grafo.cerebros.map((c) => c.nome).join(', ') : 'nenhuma ainda';
-  return `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade, um mapa 3D de notas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
-
-Onde trabalhar:
-- A pasta de trabalho se chama ${nome}: é a pasta que contém a subpasta oculta .cerebro. Trabalhe só nela (se não estiver dentro dela, peça o caminho a mim) e não procure o singularidade.html.
-- Pastas de notas que existem hoje: ${pastas}. Antes de escrever, liste a pasta e leia a nota principal de cada pasta que for tocar.
-- Escreva em português do Brasil.
-
-Como a pasta funciona:
-- Cada subpasta de primeiro nível é uma pasta de notas no mapa. Eu agrupo as pastas em projetos; cada projeto é um buraco negro. Notas soltas na raiz formam o grupo "Novas notas".
-- A nota principal de uma pasta tem o nome da pasta (Pasta/Pasta.md) e vira a estrela. A primeira nota com a tag indice de um projeto vira o buraco negro dele.
-
-Em toda nota que você criar ou editar:
-- Grave só arquivos .md, dentro da subpasta certa. Pode criar pasta nova: eu escolho o projeto dela na Singularidade.
-- Comece com frontmatter: tipo, atualizado (AAAA-MM-DD) e tags.
-- Ligue notas com [[Nome da nota]]; links entre projetos funcionam. Toda nota nova precisa ligar a pelo menos uma nota que já existe, de preferência a nota principal da pasta.
-
-Nunca:
-- apague ou mova notas sem me mostrar a lista e eu confirmar;
-- altere as pastas originais que adicionei (elas só são copiadas para cá) nem a pasta .cerebro;
-- grave senhas, chaves de API, tokens ou dados pessoais.
-
-Minha tarefa: [ESCREVA AQUI o que você quer, por exemplo: criar notas sobre um tema, ou organizar o que já existe]. Se a tarefa não estiver clara, pergunte antes de gravar.
-
-Ao terminar, liste os arquivos criados ou alterados, um por linha.`;
+  const nome = trabalho?.name ? `“${trabalho.name}”` : t('que a pessoa escolheu na Singularidade');
+  const pastas = grafo?.cerebros?.length ? grafo.cerebros.map((c) => c.nome).join(', ') : t('nenhuma ainda');
+  return promptIA({ nome, pastas, soltas: SOLTAS });
 }
 
 el.instrucoes.addEventListener('click', () => abrirAjuda());
@@ -1775,26 +1755,26 @@ function achados() {
 
 function pedidoDeHigiene({ vazias, quebrados, soltas, lixo: pastas }) {
   const linhas = [
-    'Revise a pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html) e resolva os itens abaixo.',
+    t('Revise a pasta de trabalho da Singularidade (a pasta onde fica o singularidade.html) e resolva os itens abaixo.'),
     '',
-    'Como fazer:',
-    '1. Para cada item, proponha uma ação: apagar, mover, corrigir o link ou ligar a uma nota. Ainda não apague nem mova nada.',
-    '2. Mostre as ações, uma por linha, no formato "caminho: ação", e espere eu confirmar.',
-    '3. Depois da confirmação, aplique só o que eu aprovar e liste o que mudou.',
-    'Não toque nas pastas originais que adicionei nem na pasta .cerebro.',
+    t('Como fazer:'),
+    t('1. Para cada item, proponha uma ação: apagar, mover, corrigir o link ou ligar a uma nota. Ainda não apague nem mova nada.'),
+    t('2. Mostre as ações, uma por linha, no formato "caminho: ação", e espere eu confirmar.'),
+    t('3. Depois da confirmação, aplique só o que eu aprovar e liste o que mudou.'),
+    t('Não toque nas pastas originais que adicionei nem na pasta .cerebro.'),
     '',
   ];
   const bloco = (titulo, itens) => {
     if (!itens.length) return;
     linhas.push(`${titulo}:`, ...itens.map((i) => `- ${i}`), '');
   };
-  bloco('Notas vazias (apagar se nenhuma nota liga para ela)', vazias.map((n) => n.id));
+  bloco(t('Notas vazias (apagar se nenhuma nota liga para ela)'), vazias.map((n) => n.id));
   bloco(
-    'Links para notas que não existem (corrigir o link ou trocar por texto)',
+    t('Links para notas que não existem (corrigir o link ou trocar por texto)'),
     quebrados.map((n) => `${n.id}: ${n.quebrados.map((q) => `[[${q}]]`).join(', ')}`),
   );
-  bloco('Pastas que não deveriam estar na pasta de trabalho (apagar)', pastas);
-  bloco('Notas sem nenhuma ligação (ligar na nota principal do projeto)', soltas.map((n) => n.id));
+  bloco(t('Pastas que não deveriam estar na pasta de trabalho (apagar)'), pastas);
+  bloco(t('Notas sem nenhuma ligação (ligar na nota principal do projeto)'), soltas.map((n) => n.id));
   return linhas.join('\n').trim();
 }
 
@@ -1806,7 +1786,7 @@ function secao(titulo, itens, criarItem) {
   if (!itens.length) {
     const p = document.createElement('p');
     p.className = 'vazio';
-    p.textContent = 'Nada aqui.';
+    p.textContent = t('Nada aqui.');
     frag.append(p);
     return frag;
   }
@@ -1837,16 +1817,16 @@ function itemNota(no, detalhe) {
 function preencherHigiene() {
   const a = achados();
   const total = a.vazias.length + a.quebrados.length + a.soltas.length + a.lixo.length;
-  el.caminho.textContent = 'Pasta de trabalho inteira';
-  el.titulo.textContent = 'Revisão da pasta';
+  el.caminho.textContent = t('Pasta de trabalho inteira');
+  el.titulo.textContent = t('Revisão da pasta');
   el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = el.excluir.hidden = el.baixar.hidden = true;
   el.tags.replaceChildren();
   el.ligacoes.hidden = true;
 
   const intro = document.createElement('p');
   intro.textContent = total
-    ? 'O que precisa de cuidado aparece aceso no mapa. A página não apaga nada: copie o pedido e cole para a sua IA.'
-    : 'Pasta limpa: nenhuma nota vazia, link quebrado, nota solta ou pasta de lixo.';
+    ? t('O que precisa de cuidado aparece aceso no mapa. A página não apaga nada: copie o pedido e cole para a sua IA.')
+    : t('Pasta limpa: nenhuma nota vazia, link quebrado, nota solta ou pasta de lixo.');
   const conteudo = [intro];
 
   if (total) {
@@ -1856,27 +1836,27 @@ function preencherHigiene() {
     caixa.readOnly = true;
     caixa.rows = 8;
     caixa.value = texto;
-    caixa.setAttribute('aria-label', 'Pedido de revisão para a IA');
+    caixa.setAttribute('aria-label', t('Pedido de revisão para a IA'));
     const copiar = document.createElement('button');
     copiar.type = 'button';
     copiar.className = 'botao';
-    copiar.textContent = 'Copiar pedido';
-    copiar.addEventListener('click', () => copiarTexto(copiar, texto, 'Copiar pedido', () => caixa.select()));
+    copiar.textContent = t('Copiar pedido');
+    copiar.addEventListener('click', () => copiarTexto(copiar, texto, t('Copiar pedido'), () => caixa.select()));
     conteudo.push(copiar, caixa);
   }
 
   conteudo.push(
-    secao('Notas vazias', a.vazias, (n) => itemNota(n)),
-    secao('Links para notas que não existem', a.quebrados, (n) =>
+    secao(t('Notas vazias'), a.vazias, (n) => itemNota(n)),
+    secao(t('Links para notas que não existem'), a.quebrados, (n) =>
       itemNota(n, n.quebrados.map((q) => `[[${q}]]`).join(', ')),
     ),
-    secao('Pastas de lixo', a.lixo, (caminho) => {
+    secao(t('Pastas de lixo'), a.lixo, (caminho) => {
       const li = document.createElement('li');
       li.className = 'detalhe';
       li.textContent = caminho;
       return li;
     }),
-    secao('Notas sem nenhuma ligação', a.soltas, (n) => itemNota(n)),
+    secao(t('Notas sem nenhuma ligação'), a.soltas, (n) => itemNota(n)),
   );
   el.texto.replaceChildren(...conteudo);
   cena.buscar(new Set([...a.vazias, ...a.quebrados, ...a.soltas].map((n) => n.id)));
@@ -1921,19 +1901,19 @@ function preencherAjuda() {
   const h = (texto) => Object.assign(document.createElement('h3'), { textContent: texto });
   const p = (texto) => Object.assign(document.createElement('p'), { textContent: texto });
   el.caminho.textContent = 'Singularidade';
-  el.titulo.textContent = 'Como funciona';
+  el.titulo.textContent = t('Como funciona');
   el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = el.excluir.hidden = el.baixar.hidden = true;
   el.tags.replaceChildren();
   el.ligacoes.hidden = true;
 
   if (leitura) {
     el.texto.replaceChildren(
-      h('O que é'),
-      p('Um mapa 3D de notas em Markdown. Cada projeto é um buraco negro, cada pasta gira em volta dele e cada nota é uma estrela ou planeta; os links [[assim]] viram linhas entre elas. Esta versão é só de leitura.'),
-      h('Usar o mapa'),
-      p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar. A tecla / abre a busca. Modo TV passa sozinho de projeto em projeto; Esc sai.'),
-      h('Baixar'),
-      p('Abra uma nota e use Baixar .md para guardar o arquivo.'),
+      h(t('O que é')),
+      p(t('Um mapa 3D de notas em Markdown. Cada projeto é um buraco negro, cada pasta gira em volta dele e cada nota é uma estrela ou planeta; os links [[assim]] viram linhas entre elas. Esta versão é só de leitura.')),
+      h(t('Usar o mapa')),
+      p(t('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar. A tecla / abre a busca. Modo TV passa sozinho de projeto em projeto; Esc sai.')),
+      h(t('Baixar')),
+      p(t('Abra uma nota e use Baixar .md para guardar o arquivo.')),
     );
     return;
   }
@@ -1942,33 +1922,33 @@ function preencherAjuda() {
   caixa.className = 'pedido';
   caixa.rows = 12;
   caixa.value = instrucoesIA(); // editável: troque o trecho [ESCREVA AQUI] pela tarefa antes de copiar
-  caixa.setAttribute('aria-label', 'Instruções para a IA');
+  caixa.setAttribute('aria-label', t('Instruções para a IA'));
   const copiar = document.createElement('button');
   copiar.type = 'button';
   copiar.className = 'botao';
-  copiar.textContent = 'Copiar instruções para a IA';
-  copiar.addEventListener('click', () => copiarTexto(copiar, caixa.value, 'Copiar instruções para a IA', () => caixa.select()));
+  copiar.textContent = t('Copiar instruções para a IA');
+  copiar.addEventListener('click', () => copiarTexto(copiar, caixa.value, t('Copiar instruções para a IA'), () => caixa.select()));
 
   el.texto.replaceChildren(
-    h('O que é'),
-    p('Um mapa 3D das suas notas em Markdown. Cada nota é uma estrela ou um planeta, e os links [[assim]] viram linhas entre elas.'),
-    h('Projetos e pastas'),
-    p('A pasta de trabalho é a pasta do seu computador que você escolhe para guardar as notas. Cada pasta que você adiciona é copiada para uma subpasta dela e vira uma pasta no mapa. Cada projeto é um buraco negro, e as pastas dele giram em volta, puxadas de leve.'),
-    p('Na lista Projetos e pastas, arraste uma pasta para outro projeto (ou use Mover). Ir leva até o projeto ou a pasta e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.'),
-    h('Suas notas'),
-    p('Nova nota escreve uma nota, Importar nota traz arquivos .md seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.'),
-    h('Usar o mapa'),
-    p('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.'),
-    h('Com uma IA'),
-    p('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.'),
+    h(t('O que é')),
+    p(t('Um mapa 3D das suas notas em Markdown. Cada nota é uma estrela ou um planeta, e os links [[assim]] viram linhas entre elas.')),
+    h(t('Projetos e pastas')),
+    p(t('A pasta de trabalho é a pasta do seu computador que você escolhe para guardar as notas. Cada pasta que você adiciona é copiada para uma subpasta dela e vira uma pasta no mapa. Cada projeto é um buraco negro, e as pastas dele giram em volta, puxadas de leve.')),
+    p(t('Na lista Projetos e pastas, arraste uma pasta para outro projeto (ou use Mover). Ir leva até o projeto ou a pasta e o x para de copiar (nada é apagado). As pastas originais só são lidas, nunca alteradas.')),
+    h(t('Suas notas')),
+    p(t('Nova nota escreve uma nota, Importar nota traz arquivos .md seus, Criar pasta nova cria uma pasta vazia e Adicionar pasta existente copia uma pasta do seu computador. Em todos você escolhe o projeto e a pasta. Tudo é gravado na pasta de trabalho.')),
+    h(t('Usar o mapa')),
+    p(t('Arraste para girar, role para aproximar e clique numa nota para ler. Segure o clique da rodinha e arraste para andar pelo espaço. Modo TV passa sozinho de projeto em projeto e de pasta em pasta; Esc sai. A tecla / abre a busca. Esc fecha a nota ou volta à visão geral.')),
+    h(t('Com uma IA')),
+    p(t('Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.')),
     copiar,
     caixa,
-    h('Desempenho'),
-    p('No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.'),
-    h('Compartilhar'),
-    p('Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).'),
-    h('Se algo for excluído sem querer'),
-    p('Excluir não apaga de vez: a nota ou pasta vai para a Lixeira no Menu, e dá para restaurar.'),
+    h(t('Desempenho')),
+    p(t('No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.')),
+    h(t('Compartilhar')),
+    p(t('Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).')),
+    h(t('Se algo for excluído sem querer')),
+    p(t('Excluir não apaga de vez: a nota ou pasta vai para a Lixeira no Menu, e dá para restaurar.')),
   );
 }
 
@@ -2000,7 +1980,7 @@ function roteiroTV() {
     const pastas = p.cerebros.filter((n) => notas.get(n) > 0);
     if (!pastas.length) continue;
     passos.push({ alvo: `projeto:${p.id}`, titulo: p.nome, detalhe: plural(pastas.length, 'pasta', 'pastas'), tempo: PAUSA_PROJETO });
-    for (const n of pastas) passos.push({ alvo: n, titulo: n, detalhe: `${plural(notas.get(n), 'nota', 'notas')} · projeto ${p.nome}`, tempo: PAUSA_PASTA });
+    for (const n of pastas) passos.push({ alvo: n, titulo: n, detalhe: `${plural(notas.get(n), 'nota', 'notas')} · ${t('projeto {nome}', { nome: p.nome })}`, tempo: PAUSA_PASTA });
   }
   return passos;
 }
@@ -2098,8 +2078,8 @@ function alternarMapa2D() {
   if (tv || !grafo) return;
   if (lateralAberto()) fechar();
   const ligado = cena.mapa2D();
-  el.mapa2d.textContent = ligado ? 'Modo 3D (M)' : 'Modo 2D (M)';
-  $('#palco').setAttribute('aria-label', `${ligado ? 'Vista 2D' : 'Vista 3D'} das suas notas. Para navegar pelo teclado, use a busca (tecla /) ou a lista de notas (tecla L).`);
+  el.mapa2d.textContent = ligado ? t('Modo 3D (M)') : t('Modo 2D (M)');
+  $('#palco').setAttribute('aria-label', t('{vista} das suas notas. Para navegar pelo teclado, use a busca (tecla /) ou a lista de notas (tecla L).', { vista: ligado ? t('Vista 2D') : t('Vista 3D') }));
   el.estado.textContent = textoEstado();
 }
 el.mapa2d.addEventListener('click', alternarMapa2D);
@@ -2109,8 +2089,8 @@ async function abrirListaNotas() {
   const nos = grafo.nos.filter((n) => !n.virtual).sort((a, b) => (b.quando || 0) - (a.quando || 0));
   let escolhida = null;
   await perguntar({
-    titulo: 'Lista de notas',
-    texto: 'Da mais recente para a mais antiga. Clique para abrir.',
+    titulo: t('Lista de notas'),
+    texto: t('Da mais recente para a mais antiga. Clique para abrir.'),
     ok: 'Fechar',
     semCancelar: true,
     montar: (corpo) => {
@@ -2160,7 +2140,7 @@ function baixarArquivo(nome, texto, tipo) {
 el.baixar.addEventListener('click', () => {
   const no = grafo?.porId.get(abertoId);
   const nota = no && notasAtuais.find((n) => n.caminho === no.id);
-  if (!nota) return avisoPainel('Não consegui achar o texto dessa nota.');
+  if (!nota) return avisoPainel(t('Não consegui achar o texto dessa nota.'));
   baixarArquivo(no.id.split('/').at(-1), nota.texto, 'text/markdown;charset=utf-8');
 });
 
@@ -2168,15 +2148,15 @@ el.baixar.addEventListener('click', () => {
 async function abrirLixeira() {
   if (!trabalho || semApi) return;
   await perguntar({
-    titulo: 'Lixeira',
-    texto: 'O que você exclui fica aqui até esvaziar. Restaurar devolve ao lugar de origem (uma pasta restaurada pede o projeto de novo).',
+    titulo: t('Lixeira'),
+    texto: t('O que você exclui fica aqui até esvaziar. Restaurar devolve ao lugar de origem (uma pasta restaurada pede o projeto de novo).'),
     ok: 'Fechar',
     semCancelar: true,
     montar: (corpo) => {
       const lista = document.createElement('ul');
       lista.className = 'lista-lixeira';
-      const vazio = Object.assign(document.createElement('p'), { className: 'dlg-lixeira-vazio', textContent: 'A lixeira está vazia.' });
-      const esvaziar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec perigo dlg-extra', textContent: 'Esvaziar a lixeira' });
+      const vazio = Object.assign(document.createElement('p'), { className: 'dlg-lixeira-vazio', textContent: t('A lixeira está vazia.') });
+      const esvaziar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec perigo dlg-extra', textContent: t('Esvaziar a lixeira') });
       let armado = false;
       const desenhar = async () => {
         let itens = [];
@@ -2189,10 +2169,10 @@ async function abrirLixeira() {
           ...itens.map((it) => {
             const li = document.createElement('li');
             const txt = document.createElement('span');
-            txt.textContent = `${it.pasta ? 'Pasta' : 'Nota'} ${it.caminho}`;
-            const quando = Object.assign(document.createElement('small'), { textContent: it.quando ? new Date(it.quando).toLocaleString('pt-BR') : '' });
+            txt.textContent = `${it.pasta ? t('Pasta') : t('Nota')} ${it.caminho}`;
+            const quando = Object.assign(document.createElement('small'), { textContent: it.quando ? new Date(it.quando).toLocaleString(LOCAL) : '' });
             txt.append(quando);
-            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: 'Restaurar' });
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'botao-sec', textContent: t('Restaurar') });
             b.addEventListener('click', async () => {
               b.disabled = true;
               el.dlgErro.textContent = '';
@@ -2204,7 +2184,7 @@ async function abrirLixeira() {
                 await ciclo();
               } catch (erro) {
                 console.warn('[cerebro] restaurar:', erro);
-                el.dlgErro.textContent = erro?.codigo === 'existe' ? 'Já existe algo com esse nome no lugar de origem. Renomeie ou exclua antes de restaurar.' : 'Não consegui restaurar. Tente de novo.';
+                el.dlgErro.textContent = erro?.codigo === 'existe' ? t('Já existe algo com esse nome no lugar de origem. Renomeie ou exclua antes de restaurar.') : t('Não consegui restaurar. Tente de novo.');
               }
               desenhar();
             });
@@ -2218,11 +2198,11 @@ async function abrirLixeira() {
       esvaziar.addEventListener('click', async () => {
         if (!armado) {
           armado = true;
-          esvaziar.textContent = 'Clique de novo: apaga de vez, sem volta';
+          esvaziar.textContent = t('Clique de novo: apaga de vez, sem volta');
           return;
         }
         armado = false;
-        esvaziar.textContent = 'Esvaziar a lixeira';
+        esvaziar.textContent = t('Esvaziar a lixeira');
         await comPausa(() => esvaziarLixeira(trabalho));
         desenhar();
       });
@@ -2239,20 +2219,20 @@ async function exportar() {
   if (!grafo || semApi || !trabalho) return;
   const nomeProjeto = (pasta) => reg.projetos.find((p) => p.id === projetoDe(reg, pasta))?.nome ?? NOME_SEM_PROJETO;
   const escolhidas = await perguntar({
-    titulo: 'Exportar para compartilhar',
-    texto: 'Gera um arquivo só de leitura com as pastas marcadas: quem abrir vê o mapa e baixa as notas, sem editar nada. Quem tiver o arquivo lê tudo que você marcar, então não inclua senhas nem dados pessoais.',
-    ok: 'Gerar arquivo',
+    titulo: t('Exportar para compartilhar'),
+    texto: t('Gera um arquivo só de leitura com as pastas marcadas: quem abrir vê o mapa e baixa as notas, sem editar nada. Quem tiver o arquivo lê tudo que você marcar, então não inclua senhas nem dados pessoais.'),
+    ok: t('Gerar arquivo'),
     montar: (corpo) => {
       const todas = Object.assign(document.createElement('input'), { type: 'checkbox' });
       const rotuloTodas = document.createElement('label');
       rotuloTodas.className = 'dlg-marca dlg-marca-tudo';
-      rotuloTodas.append(todas, ' Selecionar tudo');
+      rotuloTodas.append(todas, ` ${t('Selecionar tudo')}`);
       corpo.append(rotuloTodas);
       const caixas = grafo.cerebros.map((c) => {
         const cb = Object.assign(document.createElement('input'), { type: 'checkbox', value: c.nome });
         const rotulo = document.createElement('label');
         rotulo.className = 'dlg-marca';
-        rotulo.append(cb, ` ${c.nome} (${plural(c.notas, 'nota', 'notas')}), projeto ${nomeProjeto(c.nome)}`);
+        rotulo.append(cb, ` ${c.nome} (${plural(c.notas, 'nota', 'notas')}), ${t('projeto {nome}', { nome: nomeProjeto(c.nome) })}`);
         corpo.append(rotulo);
         cb.addEventListener('change', () => {
           todas.checked = caixas.every((x) => x.checked);
@@ -2266,7 +2246,7 @@ async function exportar() {
       });
       return () => {
         const nomes = caixas.filter((c) => c.checked).map((c) => c.value);
-        return nomes.length ? { valor: nomes } : { erro: 'Marque ao menos uma pasta.' };
+        return nomes.length ? { valor: nomes } : { erro: t('Marque ao menos uma pasta.') };
       };
     },
   });
@@ -2280,10 +2260,10 @@ async function exportar() {
   const pastas = Object.fromEntries(Object.entries(reg.pastas).filter(([nome]) => sel.has(nome)));
   const dados = JSON.stringify({ reg: { projetos, pastas }, notas, quando: new Date().toISOString() }).replace(/</g, '\\u003c');
   const i = HTML_ORIGINAL.indexOf('<script>');
-  if (i < 0) return avisoSistemas('Não consegui montar o arquivo.');
+  if (i < 0) return avisoSistemas(t('Não consegui montar o arquivo.'));
   const html = `${HTML_ORIGINAL.slice(0, i)}<script id="dados" type="application/json">${dados}</script>${HTML_ORIGINAL.slice(i)}`;
   baixarArquivo('singularidade-compartilhar.html', html, 'text/html;charset=utf-8');
-  avisoSistemas(`Arquivo gerado com ${plural(notas.length, 'nota', 'notas')}. Publique em um site para virar link.`, true);
+  avisoSistemas(t('Arquivo gerado com {notas}. Publique em um site para virar link.', { notas: plural(notas.length, 'nota', 'notas') }), true);
 }
 el.exportar.addEventListener('click', exportar);
 
@@ -2293,11 +2273,11 @@ el.pausar.hidden = cena.calmo;
 el.pausar.addEventListener('click', () => {
   pausado = !pausado;
   cena.pausar(pausado);
-  el.pausar.textContent = pausado ? 'Retomar movimento' : 'Pausar movimento';
+  el.pausar.textContent = pausado ? t('Retomar movimento') : t('Pausar movimento');
 });
 
 // Modo leve: para computador mais fraco ou para economizar bateria.
-const mostrarLeve = () => (el.leve.textContent = cena.leve ? 'Modo desempenho' : 'Modo leve');
+const mostrarLeve = () => (el.leve.textContent = cena.leve ? t('Modo desempenho') : t('Modo leve'));
 mostrarLeve();
 el.leve.addEventListener('click', () => {
   cena.definirLeve(!cena.leve);
@@ -2327,8 +2307,8 @@ el.leve.addEventListener('click', () => {
           // 2 s seguidos abaixo de 30
           botaoLeve.hidden = cena.leve;
           textoAviso.textContent = cena.leve
-            ? `Tela lenta (${fps} FPS) mesmo no modo leve. Feche outras abas ou use Pausar movimento.`
-            : `Tela lenta (${fps} FPS). O modo leve melhora.`;
+            ? t('Tela lenta ({fps} FPS) mesmo no modo leve. Feche outras abas ou use Pausar movimento.', { fps })
+            : t('Tela lenta ({fps} FPS). O modo leve melhora.', { fps });
           aviso.hidden = false;
         } else if (rapidas >= 4) aviso.hidden = true;
       } else {
@@ -2427,7 +2407,7 @@ function buscar() {
   achadas.sort((a, b) => a.p - b.p || grau(b.no) - grau(a.no));
   const nos = achadas.map((a) => a.no);
   cena.buscar(new Set(nos.map((n) => n.id)), nos.filter((n) => !n.virtual).map((n) => n.id));
-  el.contagem.textContent = nos.length === 1 ? '1 nota' : `${nos.length} notas`;
+  el.contagem.textContent = plural(nos.length, 'nota', 'notas');
   mostrarSugestoes(nos.filter((n) => !n.virtual).slice(0, MAX_RESULTADOS));
   return nos;
 }
@@ -2485,15 +2465,15 @@ addEventListener('keydown', (e) => {
 
 // ---- Legenda (cores vêm da cena, um só lugar)
 const LEGENDA = [
-  ['Índice: buraco negro do projeto', '#ffd28a'],
-  ['Estrela vermelha: muito ligada (a maior)', hex(TIPOS_ESTRELA.vermelha.cor)],
-  ['Estrela amarela: ligações médias', hex(TIPOS_ESTRELA.amarela.cor)],
-  ['Estrela azul: poucas ligações (a menor)', hex(TIPOS_ESTRELA.azul.cor)],
-  ['Nota parada há meses: esfria e escurece', '#6a2a3c'],
-  ['Projetos', hex(COR_REGIAO.projetos)],
-  ['Diário', hex(COR_REGIAO.diario)],
-  ['Compartilhado', hex(COR_REGIAO.compartilhado)],
-  ['Sistema', hex(COR_REGIAO.sistema)],
+  [t('Índice: buraco negro do projeto'), '#ffd28a'],
+  [t('Estrela vermelha: muito ligada (a maior)'), hex(TIPOS_ESTRELA.vermelha.cor)],
+  [t('Estrela amarela: ligações médias'), hex(TIPOS_ESTRELA.amarela.cor)],
+  [t('Estrela azul: poucas ligações (a menor)'), hex(TIPOS_ESTRELA.azul.cor)],
+  [t('Nota parada há meses: esfria e escurece'), '#6a2a3c'],
+  [t('Projetos'), hex(COR_REGIAO.projetos)],
+  [t('Diário'), hex(COR_REGIAO.diario)],
+  [t('Compartilhado'), hex(COR_REGIAO.compartilhado)],
+  [t('Sistema'), hex(COR_REGIAO.sistema)],
 ];
 el.legenda.replaceChildren(
   ...LEGENDA.map(([nome, cor]) => {

@@ -2,6 +2,7 @@
 // no plano galáctico real, mais estrelas por classe espectral que cintilam. Tudo longe, girando devagar.
 
 import * as THREE from 'three';
+import { t } from './i18n.js';
 
 const RAIO_CEU = 2600;
 const ESTRELAS = 7000;
@@ -255,7 +256,7 @@ export function criarEspaco(cena, dpr, renderer) {
       const i = (inicio + a) * 3, j = (inicio + b) * 3;
       segmentos.push(cPos[i], cPos[i + 1], cPos[i + 2], cPos[j], cPos[j + 1], cPos[j + 2]);
     });
-    const rotulo = criarRotulo(c.nome);
+    const rotulo = criarRotulo(t(c.nome));
     const dir = centro.divideScalar(c.estrelas.length).normalize();
     // Deslocamento para o "alto" tangente à esfera (com fallback perto do polo).
     const alto = Y.clone().sub(dir.clone().multiplyScalar(dir.dot(Y)));

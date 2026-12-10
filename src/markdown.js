@@ -2,6 +2,7 @@
 // só as tags geradas aqui entram como marcação. Links externos só http(s).
 
 import { RE_WIKILINK } from './grafo.js';
+import { t as traduzir } from './i18n.js';
 
 const MAPA = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => s.replace(/[&<>"']/g, (c) => MAPA[c]);
@@ -22,7 +23,7 @@ function emLinha(texto, resolver) {
     return guardar(
       no
         ? `<a class="wl" href="#" data-id="${esc(no.id)}">${texto}</a>`
-        : `<span class="wl-orfao" title="Nota não encontrada">${texto}</span>`,
+        : `<span class="wl-orfao" title="${traduzir('Nota não encontrada')}">${texto}</span>`,
     );
   });
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, url) =>
