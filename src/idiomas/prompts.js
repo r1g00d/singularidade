@@ -1,11 +1,11 @@
-// Pedido que a pessoa cola na IA dela: um texto por idioma (nomes de arquivo, tag e chaves do frontmatter ficam como estão).
+// Pedido que a pessoa cola na IA dela: um texto por idioma. Sem nomes de pastas ou arquivos da pessoa: o texto sai do computador.
 import { idioma } from '../i18n.js';
 
-const PT = ({ nome, pastas, soltas }) => `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade, um mapa 3D de notas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
+const PT = ({ soltas }) => `Você vai criar e editar notas Markdown na pasta de trabalho da Singularidade, um mapa 3D de notas. A página relê a pasta a cada 10 segundos e mostra o que você gravar.
 
 Onde trabalhar:
-- Caminho da pasta de trabalho: [COLE AQUI o caminho completo]. Ela se chama ${nome} e contém a subpasta oculta .cerebro. Trabalhe só dentro desse caminho. Se ele não existir ou não tiver a pasta .cerebro, pare e me avise; não crie a pasta de trabalho em outro lugar. Não procure o singularidade.html.
-- Pastas de notas que existem hoje: ${pastas}. Antes de escrever, liste a pasta e leia a nota principal de cada pasta que for tocar. Se já houver nota sobre o assunto, edite essa em vez de criar outra.
+- Caminho da pasta de trabalho: [COLE AQUI o caminho completo]. Ela contém a subpasta oculta .cerebro. Trabalhe só dentro desse caminho. Se ele não existir ou não tiver a pasta .cerebro, pare e me avise; não crie a pasta de trabalho em outro lugar. Não procure o singularidade.html.
+- Antes de escrever, liste as subpastas e leia a nota principal de cada pasta que for tocar. Se já houver nota sobre o assunto, edite essa em vez de criar outra.
 - Escreva no idioma das notas que já existem; se não houver nenhuma, em português do Brasil.
 
 Como a pasta funciona:
@@ -33,11 +33,11 @@ Minha tarefa: [ESCREVA AQUI o que você quer, por exemplo: criar notas sobre um 
 
 Se você não consegue gravar arquivos, mostre cada nota num bloco de código, com o caminho (Pasta/Nota.md) logo acima, para eu salvar à mão. Ao terminar, liste os arquivos criados ou alterados, um por linha.`;
 
-const EN = ({ nome, pastas, soltas }) => `You will create and edit Markdown notes in the Singularidade working folder, a 3D map of notes. The page rereads the folder every 10 seconds and shows what you save.
+const EN = ({ soltas }) => `You will create and edit Markdown notes in the Singularidade working folder, a 3D map of notes. The page rereads the folder every 10 seconds and shows what you save.
 
 Where to work:
-- Working folder path: [PASTE the full path HERE]. It is called ${nome} and contains the hidden subfolder .cerebro. Work only inside that path. If it does not exist or has no .cerebro folder, stop and tell me; do not create the working folder somewhere else. Do not look for singularidade.html.
-- Note folders that exist today: ${pastas}. Before writing, list the folder and read the main note of every folder you will touch. If a note on the topic already exists, edit it instead of creating another.
+- Working folder path: [PASTE the full path HERE]. It contains the hidden subfolder .cerebro. Work only inside that path. If it does not exist or has no .cerebro folder, stop and tell me; do not create the working folder somewhere else. Do not look for singularidade.html.
+- Before writing, list the subfolders and read the main note of every folder you will touch. If a note on the topic already exists, edit it instead of creating another.
 - Write in the language of the notes that already exist; if there are none, in English.
 
 How the folder works:
@@ -65,11 +65,11 @@ My task: [WRITE HERE what you want, for example: create notes on a topic, or org
 
 If you cannot save files, show each note in a code block, with the path (Folder/Note.md) right above it, so I can save it by hand. When you finish, list the files you created or changed, one per line.`;
 
-const ES = ({ nome, pastas, soltas }) => `Vas a crear y editar notas Markdown en la carpeta de trabajo de Singularidade, un mapa 3D de notas. La página vuelve a leer la carpeta cada 10 segundos y muestra lo que guardes.
+const ES = ({ soltas }) => `Vas a crear y editar notas Markdown en la carpeta de trabajo de Singularidade, un mapa 3D de notas. La página vuelve a leer la carpeta cada 10 segundos y muestra lo que guardes.
 
 Dónde trabajar:
-- Ruta de la carpeta de trabajo: [PEGA AQUÍ la ruta completa]. Se llama ${nome} y contiene la subcarpeta oculta .cerebro. Trabaja solo dentro de esa ruta. Si no existe o no tiene la carpeta .cerebro, detente y avísame; no crees la carpeta de trabajo en otro lugar. No busques singularidade.html.
-- Carpetas de notas que existen hoy: ${pastas}. Antes de escribir, lista la carpeta y lee la nota principal de cada carpeta que vayas a tocar. Si ya existe una nota sobre el tema, edítala en vez de crear otra.
+- Ruta de la carpeta de trabajo: [PEGA AQUÍ la ruta completa]. Contiene la subcarpeta oculta .cerebro. Trabaja solo dentro de esa ruta. Si no existe o no tiene la carpeta .cerebro, detente y avísame; no crees la carpeta de trabajo en otro lugar. No busques singularidade.html.
+- Antes de escribir, lista las subcarpetas y lee la nota principal de cada carpeta que vayas a tocar. Si ya existe una nota sobre el tema, edítala en vez de crear otra.
 - Escribe en el idioma de las notas que ya existen; si no hay ninguna, en español.
 
 Cómo funciona la carpeta:
