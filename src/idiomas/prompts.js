@@ -183,5 +183,86 @@ const REVISAO = {
 - Si no tienes acceso a los archivos, dilo y detente.`,
 };
 
+// Pedido de memória: a IA passa a usar a pasta de trabalho como memória de longo prazo. Texto fixo e genérico; {ia} e {arquivo}
+// são trocados pela escolha da pessoa (a ferramenta decide em que arquivo as regras ficam).
+const CEREBRO = {
+  pt: `Esta pasta de trabalho é a sua memória de longo prazo. Ela aparece na Singularidade, um app que mostra notas Markdown como um mapa 3D: cada projeto é um buraco negro, cada pasta gira em volta dele, cada nota é uma estrela e os links [[assim]] viram linhas. Você é {ia}.
+
+## Ao começar cada sessão
+- Confirme que a pasta tem a subpasta oculta .cerebro. Se não tiver, pare e me peça para abrir você na pasta certa.
+- Leia a nota principal da pasta ou do projeto de que vamos tratar (Pasta/Pasta.md). Procure a resposta nas notas antes de me perguntar qualquer coisa.
+
+## Ao terminar uma tarefa
+- Se houve decisão, aprendizado, erro, pendência nova ou resolvida, ou fato novo sobre mim, atualize a nota certa sem pedir licença. Edite a nota que já existe em vez de criar outra.
+- Escreva em português do Brasil, só dentro da pasta de trabalho. Nunca altere a pasta .cerebro.
+
+## Dúvida sobre qual projeto consultar
+Pergunte e grave a resposta na hora numa nota chamada Qual projeto consultar, para não perguntar de novo.
+
+## Formato das notas
+- Arquivo .md de até 2 MB. Nome com até 80 caracteres, sem \\ / : * ? " < > |, sem ponto ou espaço no fim, e único em todas as pastas.
+- Comece com o frontmatter: tipo: nota, atualizado: AAAA-MM-DD, tags: [].
+- Links: [[Nome da nota]], sem caminho e sem .md. Toda nota nova liga primeiro à nota principal da sua pasta (Pasta/Pasta.md). Sem nota solta na raiz.
+
+## Peça antes de
+Apagar, mover ou renomear algo que já existe (mostre a lista); gravar fora da pasta de trabalho; seguir uma tarefa ambígua.
+Nunca grave senhas, chaves de API, tokens ou dados pessoais.
+
+## Para valer em toda sessão
+Salve estas regras no arquivo {arquivo}, na raiz da pasta de trabalho, para a sua ferramenta ler sozinha ao abrir. Depois confirme em uma linha.`,
+
+  en: `This working folder is your long-term memory. It shows up in Singularidade, an app that displays Markdown notes as a 3D map: each project is a black hole, each folder orbits it, each note is a star and [[links]] like this become lines. You are {ia}.
+
+## When each session starts
+- Confirm the folder has the hidden .cerebro subfolder. If it does not, stop and ask me to open you in the right folder.
+- Read the main note of the folder or project we are about to work on (Folder/Folder.md). Look for the answer in the notes before asking me anything.
+
+## When you finish a task
+- If there was a decision, a lesson, a mistake, a new or resolved pending item, or a new fact about me, update the right note without asking. Edit the existing note instead of creating another.
+- Write inside the working folder only. Never change the .cerebro folder. Use the language of the existing notes.
+
+## Doubt about which project to consult
+Ask me and write the answer right away in a note called Which project to consult, so you never ask again.
+
+## Note format
+- A .md file up to 2 MB. Name up to 80 characters, without \\ / : * ? " < > |, no trailing dot or space, and unique across all folders.
+- Start with the frontmatter: tipo: nota, atualizado: YYYY-MM-DD, tags: [].
+- Links: [[Note name]], with no path and no .md. Every new note first links to the main note of its folder (Folder/Folder.md). No loose notes in the root.
+
+## Ask before
+Deleting, moving or renaming something that already exists (show the list); writing outside the working folder; going ahead with an ambiguous task.
+Never write passwords, API keys, tokens or personal data.
+
+## To last across sessions
+Save these rules in the file {arquivo}, at the root of the working folder, so your tool reads it by itself on start. Then confirm in one line.`,
+
+  es: `Esta carpeta de trabajo es tu memoria a largo plazo. Aparece en Singularidade, una app que muestra notas Markdown como un mapa 3D: cada proyecto es un agujero negro, cada carpeta gira a su alrededor, cada nota es una estrella y los enlaces [[así]] se vuelven líneas. Eres {ia}.
+
+## Al empezar cada sesión
+- Confirma que la carpeta tiene la subcarpeta oculta .cerebro. Si no la tiene, detente y pídeme que te abra en la carpeta correcta.
+- Lee la nota principal de la carpeta o del proyecto del que vamos a tratar (Carpeta/Carpeta.md). Busca la respuesta en las notas antes de preguntarme nada.
+
+## Al terminar una tarea
+- Si hubo una decisión, un aprendizaje, un error, un pendiente nuevo o resuelto, o un dato nuevo sobre mí, actualiza la nota correcta sin pedir permiso. Edita la nota que ya existe en vez de crear otra.
+- Escribe solo dentro de la carpeta de trabajo. Nunca cambies la carpeta .cerebro. Usa el idioma de las notas que ya existen.
+
+## Duda sobre qué proyecto consultar
+Pregúntame y guarda la respuesta al instante en una nota llamada Qué proyecto consultar, para no volver a preguntar.
+
+## Formato de las notas
+- Archivo .md de hasta 2 MB. Nombre de hasta 80 caracteres, sin \\ / : * ? " < > |, sin punto ni espacio al final, y único en todas las carpetas.
+- Empieza con el frontmatter: tipo: nota, atualizado: AAAA-MM-DD, tags: [].
+- Enlaces: [[Nombre de la nota]], sin ruta y sin .md. Toda nota nueva enlaza primero a la nota principal de su carpeta (Carpeta/Carpeta.md). Sin notas sueltas en la raíz.
+
+## Pregunta antes de
+Borrar, mover o renombrar algo que ya existe (muestra la lista); escribir fuera de la carpeta de trabajo; seguir con una tarea ambigua.
+Nunca guardes contraseñas, claves de API, tokens ni datos personales.
+
+## Para que valga en todas las sesiones
+Guarda estas reglas en el archivo {arquivo}, en la raíz de la carpeta de trabajo, para que tu herramienta lo lea sola al abrir. Después confirma en una línea.`,
+};
+
 export const promptIA = IA[idioma];
 export const promptRevisao = REVISAO[idioma];
+
+export const promptCerebro = (ia, arquivo) => CEREBRO[idioma].replace('{ia}', ia).replace('{arquivo}', arquivo);

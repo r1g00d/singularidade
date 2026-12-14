@@ -193,13 +193,14 @@ const posMapa = (d, saida) => saida.set(0, 1.05 * d, 0.01 * d).add(CENTRO);
 
 export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoClicarVazio, aoMudarCerebro, aoLeveAutomatico }) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Modo leve (lembrado entre visitas): mesma qualidade de imagem (resolução, brilho, desfoque e buraco negro), mas menos
-  // estrelas no céu, menos partículas (um quarto das que caem no buraco negro) e menos estrelas pulsando.
+  // Modo leve (lembrado entre visitas): menos estrelas no céu, menos partículas (um quarto das que caem no buraco negro),
+  // menos estrelas pulsando e menos custo de GPU (metade dos passos do
+  // buraco negro e dos pontos do desfoque; resolução e brilho ficam iguais, pois baixá-los deixava quadrados em volta das estrelas). Desligar volta tudo ao normal sem recarregar.
   let leve = false;
   try {
     leve = localStorage.getItem('cerebro-leve') === '1';
   } catch {}
-  // Resolução de desenho: no máximo Full HD (1920x1080), também no modo leve.
+  // Resolução de desenho: normal, no máximo 1,5 e Full HD (1920x1080); leve, no máximo 1.
   const razao = () => Math.min(devicePixelRatio, 1.5, 1920 / innerWidth, 1080 / innerHeight);
   let dpr = razao();
 
@@ -340,6 +341,7 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
   aplicarLeve();
 
   let nos = [];
+  let ligados = []; // notas com o rótulo à mostra (classe `ver`); fora do Modo 2D são só passando, foco e o que acabou de sair
   const porId = new Map();
   let aneis = [];
   let linhas = null;
@@ -398,6 +400,7 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
     cerebroPorNome.clear();
     rotulosCer = [];
     nos = [];
+    ligados = [];
     constelacao = null; // já saiu do grupo acima; a busca refaz depois
     constelacaoNos = [];
     porId.clear();
@@ -512,7 +515,6 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
         pos: centro.clone().setY(centro.y + DISCO_FORA * 1.15), // rótulo acima do disco
       };
       proj.rotulo.classList.add('projeto');
-      proj.rotulo.append(criarOrbita(2, -9, 0.38, 13), criarOrbita(1, 11, 0.3, 9)); // estrelas girando em volta do nome
       rotulosCer.push(proj);
       projetosCena.push(proj);
       // Para a câmera voar até o buraco do projeto (mesmo mecanismo de irPara).
@@ -555,25 +557,6 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
         rotulosCer.push(c);
       });
     });
-  }
-
-  // Estrelinhas decorativas (só CSS) que giram em elipse em volta do nome do projeto.
-  function criarOrbita(qtd, graus, achatar, segundos) {
-    const orbita = document.createElement('span');
-    orbita.className = 'orbita';
-    orbita.style.setProperty('--incl', graus + 'deg');
-    orbita.style.setProperty('--achata', achatar);
-    orbita.style.setProperty('--volta', segundos + 's');
-    for (let i = 0; i < qtd; i++) {
-      const braco = document.createElement('span');
-      braco.className = 'braco';
-      const estrela = document.createElement('span');
-      estrela.className = 'est-o';
-      braco.style.animationDelay = estrela.style.animationDelay = (-segundos * i) / qtd + 's';
-      braco.append(estrela);
-      orbita.append(braco);
-    }
-    return orbita;
   }
 
   function criarRotuloCerebro(texto, cor) {
@@ -1229,27 +1212,93 @@ export function criarCena(canvas, camadaRotulos, { aoClicar, aoClicarFora, aoCli
   function atualizarRotulos() {
     const w = innerWidth;
     const h = innerHeight;
-    for (const n of nos) {
-      proj.copy(n.pos).project(camera);
-      const distancia = camera.position.distanceTo(n.pos);
-      const visivel =
-        proj.z < 1 &&
-        (n.nasce < 0 || tempo > n.nasce + 0.4) &&
-        (n.estrela || n.destaque || mapa || distancia < 90);
-      n.rotulo.classList.toggle('ver', visivel);
-      if (!visivel) continue;
-      const x = (proj.x * 0.5 + 0.5) * w;
-      const y = (-proj.y * 0.5 + 0.5) * h;
-      n.rotulo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${n.estrela ? -170 : -150}%)`;
+    // Nomes de notas escondidos: só aparecem com o mouse em cima, na nota aberta ou no Modo 2D (projetos e pastas ficam sempre).
+    // Fora do Modo 2D só passa por `ligados` (o que estava à mostra) mais passando e foco; no Modo 2D varre todas e descarta as fora da tela.
+    if (mapa) {
+      ligados.length = 0;
+      for (const n of nos) {
+        let ver = false;
+        if (n.nasce < 0 || tempo > n.nasce + 0.4) {
+          proj.copy(n.pos).project(camera);
+          if (proj.z < 1) {
+            const x = (proj.x * 0.5 + 0.5) * w;
+            const y = (-proj.y * 0.5 + 0.5) * h;
+            if (x > -MARGEM_ROTULO && x < w + MARGEM_ROTULO && y > -MARGEM_ROTULO && y < h + MARGEM_ROTULO) {
+              ver = true;
+              posicionarRotulo(n, x, y, n.estrela ? -170 : -150);
+            }
+          }
+        }
+        if (ver) {
+          n.ligado = true;
+          ligados.push(n);
+        } else if (n.ligado) desligarRotulo(n);
+      }
+      return rotulosDeCerebro(w, h);
     }
-    for (const { rotulo, pos } of rotulosCer) {
-      proj.copy(pos).project(camera);
+    entrarEmLigados(passando);
+    entrarEmLigados(foco);
+    let k = 0;
+    for (const n of ligados) {
+      let ver = false;
+      if ((n === passando || n === foco) && (n.nasce < 0 || tempo > n.nasce + 0.4)) {
+        proj.copy(n.pos).project(camera);
+        if (proj.z < 1) {
+          ver = true;
+          posicionarRotulo(n, (proj.x * 0.5 + 0.5) * w, (-proj.y * 0.5 + 0.5) * h, n.estrela ? -170 : -150);
+        }
+      }
+      if (ver) ligados[k++] = n;
+      else desligarRotulo(n);
+    }
+    ligados.length = k;
+    rotulosDeCerebro(w, h);
+  }
+
+  const MARGEM_ROTULO = 80;
+  // Liga o rótulo (se preciso) e só escreve o transform quando o ponto arredondado mudou.
+  function posicionarRotulo(n, x, y, dy) {
+    if (!n.vis) {
+      n.vis = true;
+      n.rotulo.classList.add('ver');
+    }
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    if (rx === n.rx && ry === n.ry) return;
+    n.rx = rx;
+    n.ry = ry;
+    n.rotulo.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, ${dy}%)`;
+  }
+  function entrarEmLigados(n) {
+    if (n && !n.ligado) {
+      n.ligado = true;
+      ligados.push(n);
+    }
+  }
+  function desligarRotulo(n) {
+    n.ligado = false;
+    n.vis = false;
+    n.rx = n.ry = undefined;
+    n.rotulo.classList.remove('ver');
+  }
+  function rotulosDeCerebro(w, h) {
+    for (const c of rotulosCer) {
+      proj.copy(c.pos).project(camera);
       const visivel = proj.z < 1;
-      rotulo.classList.toggle('ver', visivel);
-      if (!visivel) continue;
-      const x = (proj.x * 0.5 + 0.5) * w;
-      const y = (-proj.y * 0.5 + 0.5) * h;
-      rotulo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -260%)`;
+      if (visivel !== c.ver) {
+        c.ver = visivel;
+        c.rotulo.classList.toggle('ver', visivel);
+      }
+      if (!visivel) {
+        c.rx = c.ry = undefined;
+        continue;
+      }
+      const rx = Math.round((proj.x * 0.5 + 0.5) * w);
+      const ry = Math.round((-proj.y * 0.5 + 0.5) * h);
+      if (rx === c.rx && ry === c.ry) continue;
+      c.rx = rx;
+      c.ry = ry;
+      c.rotulo.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -260%)`;
     }
   }
 

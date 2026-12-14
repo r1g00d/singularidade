@@ -112,8 +112,17 @@ const DISCO_FRAGMENTO = /* glsl */ `
   }
 `;
 
+// Traçado de raios do disco e borrão da lente: normal e leve (o leve dobra o passo angular para cobrir a mesma volta).
+const PASSOS = 140;
+const PASSO_H = 0.045;
+const PASSOS_LEVE = 70;
+const PASSO_H_LEVE = 0.09;
+const TAPS = 16;
+const TAPS_LEVE = 8;
+
 const LENTE = {
   uniforms: {
+    uTaps: { value: TAPS }, // amostras do borrão (laço até 16)
     tDiffuse: { value: null },
     uCentro: { value: new THREE.Vector2(0.5, 0.5) },
     uRaio: { value: 0 },
@@ -131,7 +140,7 @@ const LENTE = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform vec2 uCentro;
-    uniform float uRaio, uAspecto, uAltura;
+    uniform float uRaio, uAspecto, uAltura, uTaps;
     uniform vec4 uEl;
     varying vec2 vUv;
     void main() {
@@ -154,14 +163,15 @@ const LENTE = {
         float giro = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
         vec4 soma = texture2D(tDiffuse, uv);
         for (int i = 1; i < 16; i++) {
+          if (float(i) >= uTaps) break;
           // Disco de Vogel: amostras espalhadas pelo ângulo de ouro.
           float fi = float(i);
           float a = fi * 2.39996 + giro;
-          vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / 15.0) * raioBorrao;
+          vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / (uTaps - 1.0)) * raioBorrao;
           o.x /= uAspecto;
           soma += texture2D(tDiffuse, uv + o);
         }
-        gl_FragColor = soma / 16.0;
+        gl_FragColor = soma / uTaps;
       } else {
         gl_FragColor = texture2D(tDiffuse, uv);
       }
@@ -214,8 +224,8 @@ export function criarSingularidades(cena, brilho, calmo) {
       uRs: { value: RS },
       uDentro: { value: DISCO_DENTRO / RS },
       uFora: { value: DISCO_FORA / RS },
-      uH: { value: 0.045 },
-      uPassos: { value: 140 },
+      uH: { value: PASSO_H },
+      uPassos: { value: PASSOS },
       uBrilho: { value: 0.5 },
       uD: { value: new THREE.Vector3(0, 0, 1) },
       uR: { value: new THREE.Vector3(1, 0, 0) },
@@ -298,6 +308,7 @@ export function criarSingularidades(cena, brilho, calmo) {
     const b = {
       raiz,
       plano,
+      uniformesDisco,
       disco,
       fio,
       geoFio,
@@ -434,6 +445,11 @@ export function criarSingularidades(cena, brilho, calmo) {
 
   let leve = false;
   const contagemFio = (b) => (leve ? b.total >> 2 : b.total);
+  // Leve: metade dos passos do traçado de raios, com o passo angular dobrado (mesma volta de 2π, integração mais grossa).
+  const aplicarTracado = (u) => {
+    u.uPassos.value = leve ? PASSOS_LEVE : PASSOS;
+    u.uH.value = leve ? PASSO_H_LEVE : PASSO_H;
+  };
 
   return {
     lente,
@@ -445,6 +461,7 @@ export function criarSingularidades(cena, brilho, calmo) {
       ativos = lista.length;
       buracos.forEach((b, k) => {
         const item = lista[k];
+        aplicarTracado(b.uniformesDisco);
         b.raiz.visible = Boolean(item);
         if (!item) return;
         b.raiz.position.copy(item.centro);
@@ -463,7 +480,11 @@ export function criarSingularidades(cena, brilho, calmo) {
     },
     definirLeve(sim) {
       leve = sim;
-      for (const b of buracos) b.geoFio.setDrawRange(0, contagemFio(b));
+      lente.uniforms.uTaps.value = sim ? TAPS_LEVE : TAPS;
+      for (const b of buracos) {
+        b.geoFio.setDrawRange(0, contagemFio(b));
+        aplicarTracado(b.uniformesDisco);
+      }
     },
   };
 }

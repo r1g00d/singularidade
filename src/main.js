@@ -1,5 +1,5 @@
 import { t, LOCAL } from './i18n.js';
-import { promptIA, promptRevisao } from './idiomas/prompts.js';
+import { promptIA, promptRevisao, promptCerebro } from './idiomas/prompts.js';
 import { criarCena, COR_REGIAO, CORES_CEREBRO, TIPOS_ESTRELA, hex } from './cena.js';
 import { montarGrafo, semAcento, grau, SOLTAS } from './grafo.js';
 import { renderizarMarkdown } from './markdown.js';
@@ -82,6 +82,7 @@ const el = {
   reler: $('#reler'),
   higiene: $('#higiene'),
   instrucoes: $('#instrucoes'),
+  conectarIa: $('#conectar-ia'),
   pausar: $('#pausar'),
   leve: $('#leve'),
   ligacoes: $('#p-ligacoes'),
@@ -250,7 +251,7 @@ function esconderPortao() {
 
 function entrarSemApi() {
   semApi = true;
-  el.instrucoes.hidden = true;
+  el.instrucoes.hidden = el.conectarIa.hidden = true;
   el.reler.hidden = true;
   mostrarAcoesDeGravacao(false);
 }
@@ -275,7 +276,7 @@ function iniciarLeitura({ reg: registro, notas, quando }) {
   reg = registro ?? registroVazio();
   regExistia = true;
   aplicar(notas.map((n) => ({ caminho: n.caminho, texto: n.texto, modificado: n.modificado ?? 0, tamanho: n.texto.length })));
-  el.instrucoes.hidden = false;
+  el.instrucoes.hidden = el.conectarIa.hidden = false;
   esconderPortao();
 }
 
@@ -421,7 +422,7 @@ async function ciclo() {
     esconderPortao();
     el.reler.hidden = false;
     mostrarAcoesDeGravacao(true);
-    el.instrucoes.hidden = false;
+    el.instrucoes.hidden = el.conectarIa.hidden = false;
     return true;
   } catch (erro) {
     console.warn('[cerebro] leitura:', erro);
@@ -1751,6 +1752,7 @@ function instrucoesIA() {
 }
 
 el.instrucoes.addEventListener('click', () => abrirAjuda());
+el.conectarIa.addEventListener('click', () => abrirAjuda(true));
 
 // ---- Higiene: só aponta. Quem limpa é a IA, a partir do pedido copiado.
 function achados() {
@@ -1909,7 +1911,7 @@ function preencherAjuda() {
     copiar,
     caixa,
     h(t('Desempenho')),
-    p(t('No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.')),
+    p(t('No computador mais fraco, use Modo leve: há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando, e o buraco negro e o desfoque ficam menos nítidos para ganhar FPS. Para voltar a tudo, use Modo desempenho.')),
     h(t('Compartilhar')),
     p(t('Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).')),
     h(t('Se algo for excluído sem querer')),
@@ -1917,14 +1919,63 @@ function preencherAjuda() {
   );
 }
 
-function abrirAjuda() {
-  if (pendeSaida(abrirAjuda)) return;
+// ---- Conectar minha IA: a pessoa escolhe a ferramenta e copia o pedido que faz a IA usar a pasta como memória
+const FERRAMENTAS = [
+  { id: 'antigravity', nome: 'Antigravity', ia: 'Gemini', arquivo: 'GEMINI.md', onde: () => t('Gemini · no editor Antigravity') },
+  { id: 'claude-code', nome: 'Claude Code', ia: 'Claude', arquivo: 'CLAUDE.md', onde: () => t('Claude · na CLI ou no VS Code') },
+  { id: 'codex', nome: 'Codex', ia: 'GPT', arquivo: 'AGENTS.md', onde: () => t('GPT · na CLI ou no VS Code') },
+  { id: 'cursor', nome: 'Cursor', ia: 'Grok', arquivo: 'AGENTS.md', onde: () => t('Grok e outros · no editor Cursor') },
+];
+let ferramentaIA = 'claude-code';
+
+function preencherConectarIA() {
+  const h = (texto) => Object.assign(document.createElement('h3'), { textContent: texto });
+  const p = (texto) => Object.assign(document.createElement('p'), { textContent: texto });
+  el.caminho.textContent = 'Singularidade';
+  el.titulo.textContent = t('Conectar minha IA');
+  el.editar.hidden = el.renomear.hidden = el.mover.hidden = el.centro.hidden = el.excluir.hidden = el.baixar.hidden = true;
+  el.tags.replaceChildren();
+  el.ligacoes.hidden = true;
+
+  const atual = () => FERRAMENTAS.find((f) => f.id === ferramentaIA);
+  const [copiar, caixa] = caixaDePedido('', t('Pedido de memória para a IA'), t('Copiar o texto'), 14);
+  const atualizar = () => {
+    const f = atual();
+    caixa.value = promptCerebro(f.ia, f.arquivo);
+    for (const b of cartoes.children) b.setAttribute('aria-pressed', String(b.dataset.id === f.id));
+  };
+  const cartoes = Object.assign(document.createElement('div'), { className: 'cartoes-ia', role: 'group' });
+  cartoes.setAttribute('aria-label', t('Qual ferramenta de IA você usa?'));
+  for (const f of FERRAMENTAS) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cartao-ia' });
+    b.dataset.id = f.id;
+    b.append(document.createTextNode(f.nome), Object.assign(document.createElement('small'), { textContent: f.onde() }));
+    b.addEventListener('click', () => {
+      ferramentaIA = f.id;
+      atualizar();
+    });
+    cartoes.append(b);
+  }
+  atualizar();
+
+  el.texto.replaceChildren(
+    p(t('Copie o texto e cole na sua IA, aberta dentro da pasta de trabalho. Ela passa a usar a pasta como memória: lê ao começar, grava o que aprendeu e pergunta quando tiver dúvida de projeto. Nada é enviado: o texto só vai para a área de transferência.')),
+    h(t('Qual ferramenta de IA você usa?')),
+    cartoes,
+    copiar,
+    caixa,
+  );
+}
+
+function abrirAjuda(ia = false) {
+  if (pendeSaida(() => abrirAjuda(ia))) return;
   if (!el.painel.contains(document.activeElement)) origemFoco = document.activeElement;
   sairDosModos();
   abertoId = null;
   cena.soltar();
   modoAjuda = true;
-  preencherAjuda();
+  if (ia === true) preencherConectarIA();
+  else preencherAjuda();
   el.painel.querySelector('.painel-corpo').scrollTop = 0;
   el.painel.classList.add('aberto');
   el.painel.setAttribute('aria-hidden', 'false');
@@ -2085,6 +2136,7 @@ el.listaNotas.addEventListener('click', abrirListaNotas);
 // ---- Como funciona sempre à vista na barra
 el.ajudaBarra.addEventListener('click', () => abrirAjuda());
 document.getElementById('portao-ajuda').addEventListener('click', () => abrirAjuda());
+document.getElementById('portao-ia').addEventListener('click', () => abrirAjuda(true));
 
 // ---- Exemplo (sem pasta) e baixar uma nota
 el.demo.addEventListener('click', () => {

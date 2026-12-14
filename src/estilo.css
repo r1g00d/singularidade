@@ -21,7 +21,7 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .rotulo { position: absolute; left: 0; top: 0; font-family: var(--titulo); font-size: 12px; font-weight: 500; color: var(--texto); white-space: nowrap; text-shadow: 0 0 6px rgba(25, 240, 255, 0.7); opacity: 0; transition: opacity 0.25s; }
 .rotulo.estrela { font-size: 14px; font-weight: 600; color: #ffe2b0; text-shadow: 0 0 10px rgba(255, 181, 71, 0.9); }
 .rotulo.nucleo { color: #c9bcff; font-style: italic; text-shadow: 0 0 10px rgba(123, 92, 255, 0.9); }
-.rotulo.ver { opacity: 0.92; will-change: transform; }
+.rotulo.ver { opacity: 0.92; }
 .rotulo.ver.apagado { opacity: 0.1; }
 
 .hud { position: fixed; top: calc(max(20px, env(safe-area-inset-top)) + var(--faixa, 0px)); left: max(24px, env(safe-area-inset-left)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: min(420px, calc(100vw - 48px)); }
@@ -107,7 +107,7 @@ html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tex
 .dlg-extra { margin-top: 10px; }
 .menu-btn:hover, .menu-btn[aria-expanded="true"] { background: rgba(25, 240, 255, 0.2); border-color: var(--ciano); }
 .menu-btn:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
-.menu { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 6px); z-index: 13; width: 230px; max-height: calc(100vh - var(--barra) - 24px); max-height: calc(100dvh - var(--barra) - 24px); overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--vidro); backdrop-filter: blur(14px); border: 1px solid rgba(25, 240, 255, 0.35); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5); }
+.menu { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 6px); z-index: 32; width: 230px; max-height: calc(100vh - var(--barra) - 24px); max-height: calc(100dvh - var(--barra) - 24px); overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--vidro); backdrop-filter: blur(14px); border: 1px solid rgba(25, 240, 255, 0.35); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5); }
 .menu[hidden], .menu button[hidden] { display: none; }
 .menu button { text-align: left; font: 13px var(--corpo); color: var(--texto); background: none; border: 0; border-radius: 3px; padding: 8px 10px; cursor: pointer; }
 .menu button:hover, .menu button:focus-visible { background: rgba(25, 240, 255, 0.14); color: #fff; }
@@ -275,6 +275,13 @@ body.modo-tv:hover { cursor: default; }
 .vazio { color: var(--texto-2); font-size: 13px; }
 .p-texto .pedido { width: 100%; margin: 10px 0 4px; padding: 10px; font: 12px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--texto); background: rgba(5, 3, 18, 0.8); border: 1px solid rgba(123, 92, 255, 0.4); border-radius: 4px; resize: vertical; }
 .p-texto .pedido:focus-visible { outline: 2px solid var(--ciano); }
+.cartoes-ia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+.cartao-ia { display: flex; flex-direction: column; gap: 2px; text-align: left; min-height: 56px; padding: 8px 12px; font: 600 13px var(--titulo); color: var(--texto); background: rgba(10, 6, 32, 0.75); border: 1px solid rgba(232, 230, 255, 0.3); border-radius: 3px; cursor: pointer; }
+.cartao-ia small { font: 400 11.5px/1.35 var(--corpo); color: var(--texto-2); }
+.cartao-ia:hover { border-color: rgba(25, 240, 255, 0.6); }
+.cartao-ia[aria-pressed="true"] { color: var(--ciano); border-color: var(--ciano); background: rgba(25, 240, 255, 0.08); }
+.cartao-ia:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
+@media (max-width: 420px) { .cartoes-ia { grid-template-columns: 1fr; } }
 .p-texto .lista-higiene { list-style: none; padding: 0; display: grid; gap: 6px; }
 .lista-higiene li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; }
 .lista-higiene button { font: 13px var(--corpo); color: var(--texto); background: rgba(255, 43, 214, 0.1); border: 1px solid rgba(255, 43, 214, 0.4); padding: 3px 10px; border-radius: 3px; cursor: pointer; }
@@ -306,7 +313,7 @@ body.modo-tv:hover { cursor: default; }
 .vis-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (pointer: coarse) {
-  .botao, .botao-sec, .sis-ir, .sis-liberar, .sis-x, .sis-add, .menu button, .menu-btn, .p-ligacoes button, .lista-higiene button, .notas-c-lista button { min-height: 44px; }
+  .botao, .botao-sec, .sis-ir, .sis-liberar, .sis-x, .sis-add, .menu button, .menu-btn, .p-ligacoes button, .lista-higiene button, .notas-c-lista button, .cartao-ia { min-height: 44px; }
   .sis-ir, .sis-liberar, .sis-x, .ajuda-btn, .menu-btn, .botao-sec { min-width: 44px; }
   .busca input { min-height: 44px; }
   :root { --barra: 52px; }

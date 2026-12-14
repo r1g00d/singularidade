@@ -1,5 +1,14 @@
 // Traduções dos textos de main.js (chave = texto em português).
 export const EN_MAIN = {
+  "Conectar minha IA": "Connect my AI",
+  "Gemini · no editor Antigravity": "Gemini · in the Antigravity editor",
+  "Claude · na CLI ou no VS Code": "Claude · in the CLI or VS Code",
+  "GPT · na CLI ou no VS Code": "GPT · in the CLI or VS Code",
+  "Grok e outros · no editor Cursor": "Grok and others · in the Cursor editor",
+  "Pedido de memória para a IA": "Memory request for the AI",
+  "Copiar o texto": "Copy the text",
+  "Qual ferramenta de IA você usa?": "Which AI tool do you use?",
+  "Copie o texto e cole na sua IA, aberta dentro da pasta de trabalho. Ela passa a usar a pasta como memória: lê ao começar, grava o que aprendeu e pergunta quando tiver dúvida de projeto. Nada é enviado: o texto só vai para a área de transferência.": "Copy the text and paste it into your AI, opened inside the working folder. It will use the folder as memory: it reads on start, saves what it learned and asks when unsure which project to use. Nothing is sent: the text only goes to the clipboard.",
   'Tela lenta ({fps} quadros por segundo): modo leve ligado. Para voltar: Menu, Modo desempenho.': 'Slow screen ({fps} frames per second): light mode is on. To go back: Menu, Performance mode.',
   'Escolher outra pasta': 'Choose another folder',
   'O navegador pede a permissão de novo a cada visita, por segurança. Um clique e as notas voltam.': 'For safety, the browser asks for permission again on every visit. One click and your notes are back.',
@@ -167,7 +176,7 @@ export const EN_MAIN = {
   'Com uma IA': 'With an AI',
   'Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.': 'An AI connected to the working folder can create .md files in the subfolders. Within 10 seconds the new note shows up on the map. If it creates a new folder, a banner at the top asks for its project. Open the AI inside the working folder, replace [WRITE HERE] with the task and copy the instructions to it.',
   'Desempenho': 'Performance',
-  'No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.': 'On a weaker computer, use Light mode: the image stays high definition, but there are fewer stars in the sky, fewer particles falling into the black hole and fewer pulsing stars. To get everything back, use Performance mode.',
+  'No computador mais fraco, use Modo leve: há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando, e o buraco negro e o desfoque ficam menos nítidos para ganhar FPS. Para voltar a tudo, use Modo desempenho.': 'On a weaker computer, use Light mode: there are fewer stars in the sky, fewer particles falling into the black hole and fewer pulsing stars, and the black hole and the blur are less sharp to gain FPS. To get everything back, use Performance mode.',
   'Compartilhar': 'Sharing',
   'Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).': 'To send it to someone without your notes, send only singularidade.html, never the working folder. To show chosen notes, use Export to share: it creates a read-only file that you can publish on a site (GitHub Pages, Netlify). Whoever opens it sees the map and can download the notes, without editing. To require login, put the site behind a password or email access (Cloudflare Access, Netlify).',
   'Se algo for excluído sem querer': 'If something is deleted by accident',
@@ -234,6 +243,15 @@ export const EN_MAIN = {
 };
 
 export const ES_MAIN = {
+  "Conectar minha IA": "Conectar mi IA",
+  "Gemini · no editor Antigravity": "Gemini · en el editor Antigravity",
+  "Claude · na CLI ou no VS Code": "Claude · en la CLI o en VS Code",
+  "GPT · na CLI ou no VS Code": "GPT · en la CLI o en VS Code",
+  "Grok e outros · no editor Cursor": "Grok y otros · en el editor Cursor",
+  "Pedido de memória para a IA": "Pedido de memoria para la IA",
+  "Copiar o texto": "Copiar el texto",
+  "Qual ferramenta de IA você usa?": "¿Qué herramienta de IA usas?",
+  "Copie o texto e cole na sua IA, aberta dentro da pasta de trabalho. Ela passa a usar a pasta como memória: lê ao começar, grava o que aprendeu e pergunta quando tiver dúvida de projeto. Nada é enviado: o texto só vai para a área de transferência.": "Copia el texto y pégalo en tu IA, abierta dentro de la carpeta de trabajo. Usará la carpeta como memoria: lee al empezar, guarda lo que aprendió y pregunta cuando dude de qué proyecto usar. No se envía nada: el texto solo va al portapapeles.",
   'Tela lenta ({fps} quadros por segundo): modo leve ligado. Para voltar: Menu, Modo desempenho.': 'Pantalla lenta ({fps} cuadros por segundo): modo ligero activado. Para volver: Menú, Modo rendimiento.',
   'Escolher outra pasta': 'Elegir otra carpeta',
   'O navegador pede a permissão de novo a cada visita, por segurança. Um clique e as notas voltam.': 'Por seguridad, el navegador pide permiso de nuevo en cada visita. Un clic y tus notas vuelven.',
@@ -401,7 +419,7 @@ export const ES_MAIN = {
   'Com uma IA': 'Con una IA',
   'Uma IA conectada à pasta de trabalho pode criar arquivos .md nas subpastas. Em até 10 segundos a nota nova aparece no mapa. Se ela criar uma pasta nova, uma faixa no topo pede o projeto dela. Abra a IA dentro da pasta de trabalho, troque [ESCREVA AQUI] pela tarefa e copie as instruções para ela.': 'Una IA conectada a la carpeta de trabajo puede crear archivos .md en las subcarpetas. En hasta 10 segundos la nota nueva aparece en el mapa. Si crea una carpeta nueva, una franja arriba pide su proyecto. Abre la IA dentro de la carpeta de trabajo, cambia [ESCRIBE AQUÍ] por la tarea y copia las instrucciones para ella.',
   'Desempenho': 'Rendimiento',
-  'No computador mais fraco, use Modo leve: a imagem continua em alta definição, mas há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando. Para voltar a tudo, use Modo desempenho.': 'En un ordenador más débil, usa el Modo ligero: la imagen sigue en alta definición, pero hay menos estrellas en el cielo, menos partículas cayendo al agujero negro y menos estrellas pulsando. Para recuperar todo, usa el Modo rendimiento.',
+  'No computador mais fraco, use Modo leve: há menos estrelas no céu, menos partículas caindo no buraco negro e menos estrelas pulsando, e o buraco negro e o desfoque ficam menos nítidos para ganhar FPS. Para voltar a tudo, use Modo desempenho.': 'En un ordenador más débil, usa el Modo ligero: hay menos estrellas en el cielo, menos partículas cayendo al agujero negro y menos estrellas pulsando, y el agujero negro y el desenfoque son menos nítidos para ganar FPS. Para recuperar todo, usa el Modo rendimiento.',
   'Compartilhar': 'Compartir',
   'Para mandar a alguém sem as suas notas, envie só o singularidade.html, nunca a pasta de trabalho. Para mostrar notas escolhidas, use Exportar para compartilhar: gera um arquivo só de leitura, que dá para publicar num site (GitHub Pages, Netlify). Quem abre vê o mapa e baixa as notas, sem editar. Para exigir login, ponha o site atrás de uma senha ou de acesso por e-mail (Cloudflare Access, Netlify).': 'Para enviarlo a alguien sin tus notas, envía solo singularidade.html, nunca la carpeta de trabajo. Para mostrar notas elegidas, usa Exportar para compartir: crea un archivo de solo lectura que se puede publicar en un sitio (GitHub Pages, Netlify). Quien lo abre ve el mapa y descarga las notas, sin editar. Para exigir inicio de sesión, pon el sitio detrás de una contraseña o de acceso por correo (Cloudflare Access, Netlify).',
   'Se algo for excluído sem querer': 'Si algo se elimina sin querer',
