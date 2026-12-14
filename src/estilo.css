@@ -309,7 +309,13 @@ body.modo-tv:hover { cursor: default; }
   .botao, .botao-sec, .sis-ir, .sis-liberar, .sis-x, .sis-add, .menu button, .menu-btn, .p-ligacoes button, .lista-higiene button, .notas-c-lista button { min-height: 44px; }
   .sis-ir, .sis-liberar, .sis-x, .ajuda-btn, .menu-btn, .botao-sec { min-width: 44px; }
   .busca input { min-height: 44px; }
+  :root { --barra: 52px; }
+  .menu-btn { flex: none; }
+  .idioma-btn { min-height: 40px; min-width: 38px; }
+  .portao.leve .portao-caixa > .botao, .portao.leve .portao-caixa > .botao-sec { min-height: 40px; }
+  input, select, textarea { font-size: 16px !important; }
 }
+@media (max-width: 520px) { .credito { display: none; } }
 @media (max-width: 640px) {
   .legenda { display: none; }
   .sistemas { top: auto; bottom: calc(var(--barra) + 8px); right: 12px; width: 190px; max-height: 34vh; padding: 8px; }
