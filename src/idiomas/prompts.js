@@ -27,7 +27,10 @@ tipo: nota
 atualizado: AAAA-MM-DD
 tags: []
 ---
-- Ligue notas com [[Nome do arquivo sem .md]]. Toda nota nova liga a pelo menos uma nota que já existe, de preferência a nota principal da pasta. Não repita o mesmo nome de nota em duas pastas.
+- Links entre notas: escreva [[Nome do arquivo sem .md]]. Exemplo: para ligar à nota Pasta/Pasta.md, escreva [[Pasta]]. Nunca escreva o caminho nem o .md.
+- Toda nota nova precisa ter pelo menos um link para uma nota que já existe. Ligue primeiro à nota principal da pasta onde ela fica (Pasta/Pasta.md); se a pasta ainda não tem essa nota, crie-a antes. Sem nenhum link, a nota fica solta no mapa.
+- Links entre pastas e projetos funcionam: use só o nome da nota, a página acha em qualquer pasta.
+- Não repita o mesmo nome de nota em duas pastas. O link guarda só o nome e vai para a primeira nota que a página achar (procura na mesma pasta primeiro, depois nas outras).
 - A página ignora pastas que começam com ponto e node_modules.
 
 ## Pare e me pergunte antes de
@@ -63,7 +66,10 @@ tipo: nota
 atualizado: YYYY-MM-DD
 tags: []
 ---
-- Link notes with [[File name without .md]]. Every new note links to at least one note that already exists, preferably the folder's main note. Do not repeat the same note name in two folders.
+- Links between notes: write [[File name without .md]]. Example: to link to the note Folder/Folder.md, write [[Folder]]. Never write the path or the .md.
+- Every new note must have at least one link to a note that already exists. Link first to the main note of the folder it lives in (Folder/Folder.md); if the folder does not have that note yet, create it first. With no link at all, the note floats alone on the map.
+- Links across folders and projects work: use only the note name, the page finds it in any folder.
+- Do not repeat the same note name in two folders. The link keeps only the name and goes to the first note the page finds (it looks in the same folder first, then in the others).
 - The page ignores folders that start with a dot and node_modules.
 
 ## Stop and ask me before
@@ -99,7 +105,10 @@ tipo: nota
 atualizado: AAAA-MM-DD
 tags: []
 ---
-- Enlaza notas con [[Nombre del archivo sin .md]]. Toda nota nueva enlaza al menos una nota que ya exista, de preferencia la nota principal de la carpeta. No repitas el mismo nombre de nota en dos carpetas.
+- Enlaces entre notas: escribe [[Nombre del archivo sin .md]]. Ejemplo: para enlazar a la nota Carpeta/Carpeta.md, escribe [[Carpeta]]. Nunca escribas la ruta ni el .md.
+- Toda nota nueva debe tener al menos un enlace a una nota que ya exista. Enlaza primero a la nota principal de la carpeta donde queda (Carpeta/Carpeta.md); si la carpeta aún no tiene esa nota, créala antes. Sin ningún enlace, la nota queda suelta en el mapa.
+- Los enlaces entre carpetas y proyectos funcionan: usa solo el nombre de la nota, la página la encuentra en cualquier carpeta.
+- No repitas el mismo nombre de nota en dos carpetas. El enlace guarda solo el nombre y va a la primera nota que la página encuentre (busca primero en la misma carpeta, luego en las otras).
 - La página ignora las carpetas que empiezan con punto y node_modules.
 
 ## Detente y pregúntame antes de
